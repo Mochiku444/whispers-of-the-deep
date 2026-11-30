@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Whispers of the Deep</title>
+<style>
+:root{
+  --navy:#0B2239; --navy2:#071829; --teal:#2E7D8C; --seafoam:#D5F0E8; --cyan:#7FE7DC;
+  --lav:#B9A7D9; --glow:#F5E9A8; --ink:#EAF7F2; --dim:#9FC6BC;
+  --panel:rgba(9,34,54,.88);
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--navy2)}
+body{font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);
+  height:100dvh;width:100vw;position:fixed;inset:0}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hidden{display:none!important}
+button{font-family:inherit;cursor:pointer;color:var(--ink)}
+.glass{background:var(--panel);border:1px solid rgba(213,240,232,.35);border-radius:14px;
+  box-shadow:0 6px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(213,240,232,.12);backdrop-filter:blur(3px)}
+.btn{background:linear-gradient(180deg,rgba(46,125,140,.85),rgba(27,84,102,.9));
+  border:1px solid rgba(213,240,232,.5);border-radius:10px;padding:.55em 1.1em;
+  font-size:clamp(14px,2.2vmin,17px);font-weight:600;letter-spacing:.02em;min-height:44px;min-width:44px}
+.btn:hover{filter:brightness(1.15)} .btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.38;cursor:not-allowed;filter:grayscale(.4)}
+.btn.ghost{background:rgba(213,240,232,.08)}
+.btn.warn{background:linear-gradient(180deg,rgba(140,60,80,.85),rgba(96,36,54,.9))}
+#hud{position:absolute;inset:0;pointer-events:none;z-index:5}
+#hud>*{pointer-events:auto}
+#topbar{position:absolute;top:calc(var(--sat) + 6px);left:calc(var(--sal) + 8px);right:calc(var(--sar) + 8px);
+  display:flex;gap:8px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+#meters{display:flex;flex-direction:column;gap:5px;min-width:min(46vw,240px)}
+.meter{display:flex;align-items:center;gap:6px;font-size:clamp(10px,1.6vmin,12px);font-weight:700;letter-spacing:.06em}
+.meter .bar{flex:1;height:12px;border-radius:7px;background:rgba(4,18,30,.75);border:1px solid rgba(213,240,232,.4);overflow:hidden}
+.meter .fill{height:100%;border-radius:7px;transition:width .18s linear}
+#o2fill{background:linear-gradient(90deg,#57C7B8,var(--cyan))}
+#hpfill{background:linear-gradient(90deg,#7FD08C,#CDEEA8)}
+.meter.low .fill{background:linear-gradient(90deg,#D96A7B,#F0A8A8)!important}
+.meter.low{animation:pulse .8s infinite alternate}
+@keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.5)}}
+#resbar{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px}
+.res{font-size:clamp(10px,1.7vmin,12.5px);background:rgba(4,18,30,.7);border:1px solid rgba(213,240,232,.3);
+  border-radius:8px;padding:2px 7px;font-weight:600}
+#objbox{max-width:min(52vw,430px);padding:7px 11px;font-size:clamp(11px,1.9vmin,14px);line-height:1.35;pointer-events:none}
+#objbox .ot{color:var(--glow);font-weight:700;font-size:.82em;letter-spacing:.09em}
+#zonelabel{position:absolute;top:calc(var(--sat) + 76px);left:50%;transform:translateX(-50%);
+  font-size:clamp(15px,3vmin,24px);font-weight:700;letter-spacing:.22em;color:var(--seafoam);
+  text-shadow:0 2px 14px rgba(0,0,0,.8);opacity:0;transition:opacity .5s;pointer-events:none;text-align:center;white-space:nowrap}
+#minimap{position:absolute;top:calc(var(--sat) + 128px);right:calc(var(--sar) + 8px);border-radius:10px;
+  border:1px solid rgba(213,240,232,.4);background:rgba(4,18,30,.65)}
+#sidebtns{position:absolute;right:calc(var(--sar) + 8px);top:calc(var(--sat) + 222px);display:flex;flex-direction:column;gap:7px}
+.sbtn{width:44px;height:44px;border-radius:12px;background:rgba(4,18,30,.72);border:1px solid rgba(213,240,232,.45);
+  font-size:19px;display:flex;align-items:center;justify-content:center}
+#prompt{position:absolute;left:50%;bottom:calc(var(--sab) + 118px);transform:translateX(-50%);
+  padding:8px 16px;font-size:clamp(12px,2vmin,15px);font-weight:600;white-space:nowrap;max-width:92vw;z-index:7}
+#prompt b{color:var(--glow)}
+#toast{position:absolute;left:50%;top:calc(var(--sat) + 118px);transform:translateX(-50%);
+  padding:9px 18px;font-size:clamp(12.5px,2.1vmin,15.5px);max-width:min(92vw,560px);text-align:center;line-height:1.4;z-index:8}
+#storybeat{position:absolute;left:50%;bottom:calc(var(--sab) + 168px);transform:translateX(-50%);
+  padding:10px 18px;font-size:clamp(12.5px,2.1vmin,15.5px);font-style:italic;color:var(--seafoam);
+  max-width:min(92vw,600px);text-align:center;line-height:1.45;z-index:8}
+#touch{position:absolute;inset:0;pointer-events:none;z-index:6}
+#stick{position:absolute;left:calc(var(--sal) + 18px);bottom:calc(var(--sab) + 20px);width:118px;height:118px;
+  border-radius:50%;background:rgba(213,240,232,.07);border:1.5px solid rgba(213,240,232,.35);pointer-events:auto}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;transform:translate(-50%,-50%);
+  background:rgba(127,231,220,.28);border:1.5px solid rgba(213,240,232,.6)}
+#tbtns{position:absolute;right:calc(var(--sar) + 16px);bottom:calc(var(--sab) + 22px);display:flex;gap:12px;align-items:flex-end;pointer-events:auto}
+.tbtn{width:62px;height:62px;border-radius:50%;background:rgba(46,125,140,.5);border:1.5px solid rgba(213,240,232,.55);
+  font-size:12px;font-weight:800;letter-spacing:.04em;color:var(--ink)}
+.tbtn.big{width:74px;height:74px;font-size:13px}
+.tbtn:active{background:rgba(127,231,220,.5)}
+.screen{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 35%,rgba(23,74,102,.55),rgba(4,14,24,.88));padding:12px}
+.card{max-width:min(94vw,620px);width:100%;max-height:calc(100dvh - 24px);overflow-y:auto;padding:clamp(14px,3vmin,28px);text-align:center}
+.card h1{font-size:clamp(26px,6.5vmin,46px);letter-spacing:.14em;color:var(--seafoam);
+  text-shadow:0 0 22px rgba(127,231,220,.45);margin-bottom:2px}
+.card h2{font-size:clamp(18px,3.6vmin,26px);letter-spacing:.1em;color:var(--seafoam);margin-bottom:10px}
+.card .sub{color:var(--cyan);font-style:italic;font-size:clamp(12.5px,2.2vmin,16px);margin-bottom:14px}
+.card p{font-size:clamp(12.5px,2vmin,15px);line-height:1.55;color:var(--ink)}
+.menucol{display:flex;flex-direction:column;gap:10px;align-items:stretch;margin-top:14px}
+.menucol .btn{width:100%}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.list{text-align:left;display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(213,240,232,.05);
+  border:1px solid rgba(213,240,232,.22);border-radius:10px;padding:9px 12px}
+.item .nm{font-weight:700;font-size:clamp(13px,2.1vmin,15.5px)}
+.item .ds{font-size:clamp(11px,1.8vmin,13px);color:var(--dim);line-height:1.35}
+.item .cost{font-size:clamp(11px,1.8vmin,13px);color:var(--glow);white-space:nowrap}
+.item .done{color:var(--cyan);font-weight:800;white-space:nowrap}
+.logentry{text-align:left;background:rgba(213,240,232,.05);border:1px solid rgba(213,240,232,.22);
+  border-radius:10px;padding:10px 13px;cursor:pointer;width:100%;color:var(--ink)}
+.logentry .lt{font-weight:700;color:var(--glow);font-size:clamp(13px,2.1vmin,15px)}
+.logentry .lb{font-size:clamp(12px,1.95vmin,14px);line-height:1.5;color:var(--ink);margin-top:5px}
+.logentry.locked{opacity:.55;cursor:default}
+.seg{display:flex;gap:6px;justify-content:center}
+.seg .btn.on{background:linear-gradient(180deg,#57C7B8,#2E7D8C);color:#06222E;border-color:var(--seafoam)}
+#vig{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;
+  background:radial-gradient(ellipse at center,transparent 55%,rgba(160,30,50,.5) 100%)}
+#fade{position:absolute;inset:0;background:#020A12;z-index:9;pointer-events:none;opacity:0;transition:opacity .6s}
+.kbd{background:rgba(213,240,232,.14);border:1px solid rgba(213,240,232,.4);border-radius:5px;padding:0 6px;font-weight:700}
+.small{font-size:clamp(11px,1.8vmin,13px);color:var(--dim)}
+@media (max-height:430px){
+  #minimap{display:none}
+  #sidebtns{top:auto;bottom:calc(var(--sab) + 108px)}
+  #objbox{max-width:44vw}
+  #prompt{bottom:calc(var(--sab) + 96px)}
+  #storybeat{bottom:calc(var(--sab) + 140px)}
+  #zonelabel{top:calc(var(--sat) + 56px)}
+}
+@media (max-width:520px){ #objbox{max-width:47vw} #meters{min-width:44vw}
+  #zonelabel{top:calc(var(--sat) + 122px)} #toast{top:calc(var(--sat) + 158px)}
+  #minimap{top:calc(var(--sat) + 152px)} #sidebtns{top:calc(var(--sat) + 258px)} }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="vig"></div>
+<div id="fade"></div>
+
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <div id="meters">
+      <div class="meter" id="o2meter"><span>O2</span><div class="bar"><div class="fill" id="o2fill" style="width:100%"></div></div><span id="o2num">100</span></div>
+      <div class="meter" id="hpmeter"><span>HP</span><div class="bar"><div class="fill" id="hpfill" style="width:100%"></div></div><span id="hpnum">100</span></div>
+      <div id="resbar">
+        <span class="res">&#128295; <span id="r-scrap">0</span></span>
+        <span class="res">&#127807; <span id="r-fiber">0</span></span>
+        <span class="res">&#128311; <span id="r-crystal">0</span></span>
+        <span class="res">&#129425; <span id="r-pearl">0</span></span>
+        <span class="res">&#128026; <span id="r-shell">0/12</span></span>
+        <span class="res">&#128190; <span id="r-core">0/3</span></span>
+      </div>
+    </div>
+    <div id="objbox" class="glass"><span class="ot">OBJECTIVE</span><br><span id="objtext"></span></div>
+  </div>
+  <div id="zonelabel"></div>
+  <canvas id="minimap" width="168" height="96"></canvas>
+  <div id="sidebtns">
+    <button class="sbtn" id="b-journal" title="Journal (J)">&#128214;</button>
+    <button class="sbtn" id="b-quests" title="Objectives">&#127919;</button>
+    <button class="sbtn" id="b-sound" title="Sound on/off">&#128266;</button>
+    <button class="sbtn" id="b-pause" title="Pause (Esc)">&#10073;&#10073;</button>
+  </div>
+  <div id="prompt" class="glass hidden"></div>
+  <div id="toast" class="glass hidden"></div>
+  <div id="storybeat" class="glass hidden"></div>
+</div>
+
+<div id="touch" class="hidden">
+  <div id="stick"><div id="knob"></div></div>
+  <div id="tbtns">
+    <button class="tbtn" id="t-dash">DASH</button>
+    <button class="tbtn big" id="t-use">USE</button>
+  </div>
+</div>
+
+<div id="menu" class="screen">
+  <div class="card glass">
+    <h1>WHISPERS OF THE DEEP</h1>
+    <div class="sub">&ldquo;Something below is still calling.&rdquo;</div>
+    <p>A research station went silent in the trench. Dive the five zones of Meridian, repair the station, recover the crew&rsquo;s logs &mdash; and find the Heart of the Deep.</p>
+    <div class="menucol">
+      <button class="btn" id="m-continue">&#9654;&nbsp; Continue Dive</button>
+      <button class="btn" id="m-new">&#10022;&nbsp; New Game</button>
+      <button class="btn ghost" id="m-settings">&#9881;&nbsp; Settings</button>
+      <button class="btn ghost" id="m-how">?&nbsp; How to Play</button>
+    </div>
+    <p class="small" id="menu-saveinfo" style="margin-top:12px"></p>
+  </div>
+</div>
+
+<div id="settings" class="screen hidden">
+  <div class="card glass">
+    <h2>SETTINGS</h2>
+    <p>Graphics quality</p>
+    <div class="seg" id="seg-gfx" style="margin:10px 0 16px">
+      <button class="btn" data-gfx="low">Low</button>
+      <button class="btn" data-gfx="med">Medium</button>
+      <button class="btn" data-gfx="high">High</button>
+    </div>
+    <p>Sound</p>
+    <div class="row"><button class="btn" id="s-mute">Sound: On</button></div>
+    <p class="small" style="margin-top:12px">Quality changes apply instantly and never reset your dive.</p>
+    <div class="row"><button class="btn" id="s-back">&larr; Back</button></div>
+  </div>
+</div>
+
+<div id="howto" class="screen hidden">
+  <div class="card glass">
+    <h2>HOW TO PLAY</h2>
+    <div style="text-align:left;line-height:1.65;font-size:clamp(12.5px,2vmin,15px)">
+      <p><b>Swim</b> &mdash; <span class="kbd">W A S D</span> / arrows, hold the mouse in the water, or use the touch joystick.</p>
+      <p><b>Dash</b> &mdash; <span class="kbd">Shift</span>: a burst of speed that burns extra oxygen.</p>
+      <p><b>Interact</b> &mdash; <span class="kbd">E</span>: gather resources, read logs, use station consoles.</p>
+      <p><b>Oxygen</b> drains as you dive &mdash; deeper water drains it faster. Refill inside Station Meridian, at glowing air pockets, and at O2 kelp vents. Warnings sound at 30% and 15%.</p>
+      <p><b>Repair &amp; craft</b> &mdash; bring Scrap, Kelp Fiber, Glow Crystals and Pearls to the station consoles. The Dive Lamp lights the dark trench; the Pressure Suit opens the abyss.</p>
+      <p><b>Explore</b> &mdash; 10 research logs and 12 Memory Shells are hidden across the five zones. Follow the objective in the top corner.</p>
+      <p><span class="kbd">J</span> journal &middot; <span class="kbd">Esc</span> pause. If you black out, the station drone recovers you &mdash; you lose 20% of carried common resources, but keep all upgrades, logs and shells.</p>
+    </div>
+    <div class="row"><button class="btn" id="h-back">&larr; Back</button></div>
+  </div>
+</div>
+
+<div id="panel" class="screen hidden">
+  <div class="card glass">
+    <h2 id="panel-title">STATION</h2>
+    <div class="list" id="panel-list"></div>
+    <div class="row"><button class="btn" id="p-close">&larr; Back to the water</button></div>
+  </div>
+</div>
+
+<div id="journal" class="screen hidden">
+  <div class="card glass">
+    <h2>RESEARCH JOURNAL</h2>
+    <p class="small" id="journal-count"></p>
+    <div class="list" id="journal-list"></div>
+    <div class="row"><button class="btn" id="j-close">&larr; Close</button></div>
+  </div>
+</div>
+
+<div id="quests" class="screen hidden">
+  <div class="card glass">
+    <h2>OBJECTIVES</h2>
+    <div class="list" id="quest-list"></div>
+    <div class="row"><button class="btn" id="q-close">&larr; Close</button></div>
+  </div>
+</div>
+
+<div id="pause" class="screen hidden">
+  <div class="card glass">
+    <h2>PAUSED</h2>
+    <div class="menucol">
+      <button class="btn" id="pa-resume">&#9654;&nbsp; Resume</button>
+      <button class="btn ghost" id="pa-restart">&#8635;&nbsp; Restart at Station</button>
+      <button class="btn ghost" id="pa-sound">Sound: On</button>
+      <button class="btn ghost" id="pa-menu">&#8962;&nbsp; Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<div id="ending" class="screen hidden">
+  <div class="card glass">
+    <h2 style="color:var(--glow)">THE ANSWER</h2>
+    <p id="ending-text" style="text-align:left"></p>
+    <p id="ending-stats" style="margin-top:12px;color:var(--cyan);font-weight:600"></p>
+    <div class="menucol">
+      <button class="btn" id="e-free">&#127754;&nbsp; Continue Free Dive</button>
+      <button class="btn ghost" id="e-menu">&#8962;&nbsp; Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<div id="confirm" class="screen hidden" style="z-index:12">
+  <div class="card glass">
+    <h2>START A NEW DIVE?</h2>
+    <p>Your current save will be erased.</p>
+    <div class="row">
+      <button class="btn warn" id="c-yes">Yes, erase &amp; start</button>
+      <button class="btn" id="c-no">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= WHISPERS OF THE DEEP v1.0.0 ================= */
+const VERSION="1.0.0";
+const W=4800,H=2700;
+const cv=document.getElementById("game"),ctx=cv.getContext("2d");
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
+const d2=(ax,ay,bx,by)=>{const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy};
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rng=mulberry(20261130);
+
+/* ---------- settings ---------- */
+const SETKEY="whispers_settings_v1", SAVEKEY="whispers_save_v1";
+let settings={gfx:(innerWidth<760||innerHeight<500)?"med":"high", muted:false};
+try{const s=JSON.parse(localStorage.getItem(SETKEY));if(s)settings=Object.assign(settings,s)}catch(e){}
+function saveSettings(){try{localStorage.setItem(SETKEY,JSON.stringify(settings))}catch(e){}}
+const GFX={low:{dpr:1,pm:0.3,glow:false},med:{dpr:1.5,pm:0.6,glow:true},high:{dpr:2,pm:1,glow:true}};
+let dpr=1,vw=0,vh=0;
+function resize(){vw=innerWidth;vh=innerHeight;dpr=Math.min(devicePixelRatio||1,GFX[settings.gfx].dpr);
+  cv.width=Math.round(vw*dpr);cv.height=Math.round(vh*dpr)}
+addEventListener("resize",resize);addEventListener("orientationchange",()=>setTimeout(resize,80));
+resize();
+
+/* ---------- audio: fully synthesized ---------- */
+const AU={ctx:null,master:null,ambGain:null,muted:!!settings.muted,started:false,
+ init(){ if(this.ctx)return; const C=window.AudioContext||window.webkitAudioContext; if(!C)return;
+   try{ this.ctx=new C(); this.master=this.ctx.createGain(); this.master.gain.value=this.muted?0:0.55;
+   this.master.connect(this.ctx.destination); }catch(e){} },
+ resume(){ this.init(); if(this.ctx&&this.ctx.state==="suspended")this.ctx.resume(); if(this.ctx&&!this.started)this.ambientStart(); },
+ setMute(m){ this.muted=m; settings.muted=m; saveSettings(); if(this.master)this.master.gain.value=m?0:0.55; if(this.ambGain)this.ambGain.gain.value=m?0:0.05; },
+ tone(f,dur,type,vol,pan,slideTo,delay){ if(!this.ctx||this.muted)return; const c=this.ctx,t0=c.currentTime+(delay||0);
+   const o=c.createOscillator(),g=c.createGain(); o.type=type||"sine"; o.frequency.setValueAtTime(f,t0);
+   if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo),t0+dur);
+   g.gain.setValueAtTime(0.0001,t0); g.gain.linearRampToValueAtTime(vol||0.15,t0+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+   let tail=g; if(pan!==undefined&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);tail=p}
+   o.connect(g); tail.connect(this.master); o.start(t0); o.stop(t0+dur+0.05); },
+ noise(dur,vol,pan){ if(!this.ctx||this.muted)return; const c=this.ctx,n=Math.floor(c.sampleRate*dur),buf=c.createBuffer(1,n,c.sampleRate),dd=buf.getChannelData(0);
+   for(let i=0;i<n;i++)dd[i]=(Math.random()*2-1)*(1-i/n);
+   const s=c.createBufferSource(); s.buffer=buf; const f=c.createBiquadFilter(); f.type="bandpass"; f.frequency.value=850;
+   const g=c.createGain(); g.gain.value=vol; s.connect(f); f.connect(g);
+   let tail=g; if(pan!==undefined&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);tail=p}
+   tail.connect(this.master); s.start(); },
+ pickup(pan){this.tone(660,.12,"sine",.14,pan);this.tone(990,.16,"sine",.12,pan,null,.06)},
+ craft(){[392,523,659].forEach((f,i)=>this.tone(f,.22,"triangle",.13,0,null,i*.07))},
+ repair(){this.tone(220,.3,"square",.06);[523,659,784].forEach((f,i)=>this.tone(f,.25,"triangle",.12,0,null,.12+i*.08))},
+ hurt(pan){this.noise(.18,.2,pan);this.tone(180,.25,"sawtooth",.11,pan,70)},
+ ping(){this.tone(1244,1.1,"sine",.06);this.tone(1866,.7,"sine",.03,null,null,.02)},
+ chime(){[784,988,1175].forEach((f,i)=>this.tone(f,.5,"sine",.085,0,null,i*.09))},
+ shellSnd(){this.tone(1318,.4,"sine",.1);this.tone(1760,.5,"sine",.07,null,null,.08)},
+ coreSnd(){[523,659,784,1046].forEach((f,i)=>this.tone(f,.4,"triangle",.11,0,null,i*.08))},
+ warn(){this.tone(440,.14,"square",.07);this.tone(440,.14,"square",.07,null,null,.2)},
+ bubble(pan){this.tone(280+Math.random()*320,.09,"sine",.028,pan,900)},
+ splash(){this.noise(.32,.12);this.tone(300,.3,"sine",.05,null,90)},
+ swell(){[262,330,392,523,659].forEach((f,i)=>this.tone(f,1.7,"sine",.085,0,null,i*.16))},
+ ambientStart(){ if(!this.ctx||this.started)return; this.started=true; const c=this.ctx;
+   const g=c.createGain(); g.gain.value=this.muted?0:0.05; this.ambGain=g; g.connect(this.master);
+   [55,82.5,110.3].forEach(f=>{const o=c.createOscillator();o.type="sine";o.frequency.value=f;o.connect(g);o.start()});
+   const lfo=c.createOscillator(),lg=c.createGain(); lfo.frequency.value=0.07; lg.gain.value=0.02; lfo.connect(lg); lg.connect(g.gain); lfo.start(); }
+};
+
+/* ---------- world data ---------- */
+const FLOORPTS=[[0,880],[700,920],[1200,1010],[1500,1500],[1700,2350],[1950,1620],[2900,1620],[3150,2400],[3450,2560],[4800,2580]];
+function floorY(x){ x=clamp(x,0,W);
+  for(let i=0;i<FLOORPTS.length-1;i++){const a=FLOORPTS[i],b=FLOORPTS[i+1];
+    if(x>=a[0]&&x<=b[0]){const t=(x-a[0])/(b[0]-a[0]);return lerp(a[1],b[1],t*t*(3-2*t))}}
+  return FLOORPTS[FLOORPTS.length-1][1]; }
+const ROCKS=[[520,760,64],[980,830,52],[1420,900,70],[1750,1330,58],[2280,1470,66],[2680,1490,54],
+ [3050,2050,72],[3260,2330,60],[3650,2420,66],[4050,2400,58],[4520,2380,74],[880,620,40],[2100,1180,44],[3900,2080,50]];
+const DOOR={x:3312,y:1900,w:56,h:760}; /* sealed laboratory door; solid until Power Core repaired */
+const STATION={x:2050,y:960,w:720,h:560};
+const HEART={x:4420,y:2330,r:120};
+const PRESSURE={x:3420,y:1980};
+const ZONES=[
+ {id:"shallows",name:"SUNLIT SHALLOWS",test:(x,y)=>x<1560&&y<1060},
+ {id:"station",name:"STATION MERIDIAN",test:(x,y)=>x>=1560&&x<2900&&y<1720},
+ {id:"trench",name:"TWILIGHT TRENCH",test:(x,y)=>x<3312&&y>=1720},
+ {id:"kelp",name:"KELP FOREST",test:(x,y)=>x<2050&&y>=1060},
+ {id:"lab",name:"SUNKEN LABORATORY",test:(x,y)=>x>=3312&&y<2050},
+ {id:"abyss",name:"THE ABYSSAL HEART",test:(x,y)=>x>=3312&&y>=2050}
+];
+function zoneAt(x,y){ for(const z of ZONES) if(z.test(x,y)) return z; return ZONES[0]; }
+function darkAt(x,y){ const zn=zoneAt(x,y).id; if(zn==="trench"||zn==="lab"||zn==="abyss") return clamp((y-1650)/700,0.25,0.96);
+  return clamp((y-1500)/2600,0,0.3); }
+
+const MODULES=[
+ {id:"oxygen",name:"Oxygen Generator",icon:"&#128168;",cost:{scrap:6,fiber:2},panel:"oxygen",
+  ds:"Station air runs rich again. Oxygen drain reduced by 20% everywhere.",
+  beat:"The generator hums. Somewhere in the walls, old vents sigh back to life."},
+ {id:"workbench",name:"Workbench",icon:"&#128295;",cost:{scrap:8,fiber:4},panel:"workbench",
+  ds:"Unlocks equipment crafting at the fabrication console.",
+  beat:"Tools unfold from the bench like a held breath released."},
+ {id:"sonar",name:"Sonar Array",icon:"&#128225;",cost:{scrap:5,crystal:3},panel:"sonar",
+  ds:"The minimap now reveals logs, Memory Shells and Data Cores.",
+  beat:"A soft ping rolls out into the dark — and the dark answers with shapes."},
+ {id:"power",name:"Power Core",icon:"&#9889;",cost:{scrap:6,crystal:4,pearl:1},panel:"power",
+  ds:"Station lights on. The sealed Sunken Laboratory door unlocks.",
+  beat:"Light returns to Meridian, corridor by corridor, like a memory coming back."},
+ {id:"terminal",name:"Research Terminal",icon:"&#128187;",cost:{scrap:4,crystal:2},panel:"terminal",
+  ds:"The journal gains signal hints for logs you have not found yet.",
+  beat:"The terminal wakes, still logged in as E. MARR. The cursor blinks, patient as the sea."}
+];
+const EQUIP=[
+ {id:"tank2",name:"O2 Tank Mk II",cost:{scrap:6,fiber:3},req:null,ds:"Oxygen capacity 100 → 150."},
+ {id:"tank3",name:"O2 Tank Mk III",cost:{scrap:8,crystal:4},req:"tank2",ds:"Oxygen capacity 150 → 220."},
+ {id:"fins",name:"Fins Mk II",cost:{fiber:5,scrap:3},req:null,ds:"Swim speed +25%."},
+ {id:"lamp",name:"Dive Lamp",cost:{scrap:4,crystal:2},req:null,ds:"A bright light radius in dark zones."},
+ {id:"suit",name:"Pressure Suit",cost:{fiber:8,scrap:5,pearl:2},req:null,ds:"Blocks pressure damage in the abyss."},
+ {id:"scanner",name:"Scanner",cost:{scrap:5,crystal:3},req:null,ds:"Hidden shells and caches glow and appear on the minimap."}
+];
+const OBJECTIVES=[
+ "Reach Station Meridian — follow the light east",
+ "Repair the Oxygen Generator at the station",
+ "Build the Workbench at the station",
+ "Craft the Dive Lamp at the Workbench",
+ "Explore the Twilight Trench (south-west depths)",
+ "Repair the Power Core to open the laboratory",
+ "Enter the Sunken Laboratory",
+ "Recover the 3 Data Cores",
+ "Reach the Heart of the Deep",
+ "Free Dive — the deep is yours"
+];
+const LOGS=[
+ {id:0,x:420,y:640,zone:"Sunlit Shallows",title:"Log 01 — Arrival",text:"Marr, day 1. Meridian Station is ours: six souls, one trench, and a grant that mostly bought coffee. The water here glows at dusk. None of us can explain it yet. All of us pretend that is normal."},
+ {id:1,x:1150,y:820,zone:"Kelp Forest",title:"Log 02 — The Signal",text:"Day 9. Hydrophones picked up a pulse from the trench — slow, regular, almost like a heartbeat slowed to one beat a minute. Osei says geology. I say geology does not keep time this well."},
+ {id:2,x:2380,y:1330,zone:"Station Meridian",title:"Log 03 — First Descent",text:"Day 17. We reached the trench floor. The pulse is louder there, and the fish gather facing down-current, all of them, like an audience. I have started dreaming in low frequencies."},
+ {id:3,x:1500,y:1450,zone:"Kelp Forest",title:"Log 04 — Bioluminescence",text:"Day 26. The glow is not algae. Samples show a single connected organism, kilometres wide, threaded through the trench rock. It brightens when the pulse comes. It is listening back. I know how that sounds."},
+ {id:4,x:2620,y:1420,zone:"Station Meridian",title:"Log 05 — The Whispers",text:"Day 34. The pulse resolves into patterns when you slow the recording. Repetitions. Variations. The crew has started calling them the whispers. Osei hums along now. He does not notice he is doing it."},
+ {id:5,x:1720,y:2180,zone:"Twilight Trench",title:"Log 06 — No More Reports",text:"Day 41. I have stopped filing reports to the surface. What would I write? That the deep is singing and we are learning the words? They would send a boat. They would make us stop listening."},
+ {id:6,x:3120,y:2320,zone:"Twilight Trench",title:"Log 07 — The Door",text:"Day 48. We sealed the old laboratory and moved our bunks deeper. The light down here is the colour of the inside of a shell. My hands have stopped shaking. The whispers say that is a good sign. The whispers would say that."},
+ {id:7,x:3560,y:2250,zone:"Sunken Laboratory",title:"Log 08 — What the Heart Is",text:"Day 55. It is not an animal. It is not a plant. It is the reef's memory of every living thing that ever died above it, dreaming in one body. When it pulses, it is not calling us. It is remembering us, early."},
+ {id:8,x:3980,y:2420,zone:"Sunken Laboratory",title:"Log 09 — The Choice",text:"Day 62. We voted. Six hands, all raised. We are going down to live inside the signal — to be remembered on purpose, forever, together. If you are reading this: the station is dark because we took the light with us. It was never ours to keep."},
+ {id:9,x:4300,y:2180,zone:"The Abyssal Heart",title:"Log 10 — Final Entry",text:"Day 63. Elena Marr, last entry. Do not grieve the quiet station. We are not lost; we are listening, and the listening is the living now. If the whispers reach you, diver — you may stay on the shore of them, or you may come down. Either way: thank you for hearing us."}
+];
+/* resource nodes: type, x, y (respawn seconds; 0 = one-time for cores handled separately) */
+function mkNodes(){ const N=[]; let id=0;
+ const add=(type,x,y,rs)=>N.push({id:id++,type,x,y,taken:false,respawnAt:0,rs:rs||0,ph:rng()*6.28});
+ /* scrap — shallows & around station */
+ [[300,700],[560,790],[760,700],[1050,880],[1300,940],[1480,820],[1900,1380],[1980,1500],[2900,1460],[3050,1560],[1750,1200],[640,860]].forEach(p=>add("scrap",p[0],p[1],45));
+ /* fiber — kelp plants on the descending slope */
+ [[1300,1020],[1450,1330],[1620,1750],[1780,2050],[1560,1420],[1840,1600],[1380,1250],[1700,2250]].forEach(p=>add("fiber",p[0],p[1],40));
+ /* crystal — trench basins + a few at the trench rim (for the lamp) */
+ [[1560,1560],[1720,1660],[1680,2290],[1700,2300],[3130,2300],[3200,2360],[3300,2420],[3560,2460],[3860,2500],[4180,2460]].forEach(p=>add("crystal",p[0],p[1],60));
+ /* pearls — clams */
+ [[900,860],[2380,1520],[3180,2400],[3760,2340],[4460,2500]].forEach(p=>add("pearl",p[0],p[1],90));
+ return N; }
+const CORES=[{id:0,x:3200,y:2380,taken:false},{id:1,x:3620,y:2160,taken:false},{id:2,x:4120,y:2480,taken:false}];
+const SHELLPOS=[[240,560],[1180,640],[1420,1280],[1560,1180],[2060,1080],[2720,1080],[1750,2150],[3100,2200],[3120,2140],[3480,2060],[4040,2260],[4580,2520]];
+const SIGNS=[{x:330,y:600,t:"SWIM — WASD / arrows, or hold the water. Shift to dash."},
+ {x:600,y:660,t:"OXYGEN — your O2 drains as you dive. Refill at the station, air pockets and glowing kelp vents."},
+ {x:900,y:760,t:"INTERACT — press E near wrecks, kelp, crystals and consoles to gather and repair."}];
+const VENTS=[[520,830],[1080,950],[1450,1420],[2300,1560],[2980,1700],[3520,2300],[4200,2560]];
+const POCKETS=[{x:1700,y:2050,r:90},{x:3080,y:1950,r:85},{x:3720,y:2080,r:90},{x:4330,y:2560,r:95}];
+const URCHINS=[[840,920],[1330,1150],[2240,1600],[3120,2350],[3380,2500],[3960,2445],[4620,2525]];
+const CONSOLES=[{mod:"oxygen",x:2200,y:1300},{mod:"workbench",x:2400,y:1300},{mod:"sonar",x:2560,y:1300},
+ {mod:"power",x:2400,y:1120},{mod:"terminal",x:2620,y:1120},{mod:"craft",x:2400,y:1450}];
+
+/* ---------- game state ---------- */
+let S=null;
+function freshState(){ return {
+ mode:"menu", px:260,py:560,vx:0,vy:0,face:1, o2:100,hp:100, hurtT:0, dashT:0, dashCd:0,
+ res:{scrap:0,fiber:0,crystal:0,pearl:0},
+ modules:{oxygen:false,workbench:false,sonar:false,power:false,terminal:false},
+ equip:{tank2:false,tank3:false,fins:false,lamp:false,suit:false,scanner:false},
+ nodes:mkNodes(), logsFound:[], shellsFound:[], cores:0, coreTaken:[false,false,false],
+ obj:0, inside:false, zone:"shallows", elapsed:0, deaths:0, pickups:0, finished:false, bestTime:0,
+ warn30:false, warn15:false, saveT:0, pingT:0, bubbleT:0, camX:0, camY:0, time:0
+};}
+function o2max(){ return S.equip.tank3?220:S.equip.tank2?150:100 }
+function maxSpeed(){ return S.equip.fins?268:214 }
+function saveGame(){ if(!S||S.mode==="menu")return;
+ const d={px:S.px,py:S.py,res:S.res,modules:S.modules,equip:S.equip,
+  nodes:S.nodes.map(n=>({t:n.taken,r:n.respawnAt})),logsFound:S.logsFound,shellsFound:S.shellsFound,
+  cores:S.cores,coreTaken:S.coreTaken,obj:S.obj,elapsed:S.elapsed,deaths:S.deaths,pickups:S.pickups,
+  finished:S.finished,bestTime:S.bestTime};
+ try{localStorage.setItem(SAVEKEY,JSON.stringify(d))}catch(e){} }
+function loadSave(){ try{const d=JSON.parse(localStorage.getItem(SAVEKEY)); if(!d)return null;
+ const s=freshState(); s.px=d.px; s.py=d.py; s.res=d.res; s.modules=d.modules; s.equip=d.equip;
+ d.nodes.forEach((n,i)=>{ if(s.nodes[i]){s.nodes[i].taken=n.t;s.nodes[i].respawnAt=n.r} });
+ s.logsFound=d.logsFound||[]; s.shellsFound=d.shellsFound||[]; s.cores=d.cores||0; s.coreTaken=d.coreTaken||[false,false,false];
+ s.obj=d.obj||0; s.elapsed=d.elapsed||0; s.deaths=d.deaths||0; s.pickups=d.pickups||0;
+ s.finished=!!d.finished; s.bestTime=d.bestTime||0; s.o2=s.equip.tank3?220:s.equip.tank2?150:100;
+ return s; }catch(e){ return null } }
+function hasSave(){ try{return !!localStorage.getItem(SAVEKEY)}catch(e){return false} }
+
+/* ---------- creatures & particles (pooled) ---------- */
+const fishes=[],jellies=[],eels=[];
+(function initLife(){
+ for(let i=0;i<7;i++){ const cx=300+rng()*3800, cy=200+rng()*480, school=[];
+   for(let j=0;j<7;j++)school.push({ox:(rng()-0.5)*90,oy:(rng()-0.5)*44,ph:rng()*6.28});
+   fishes.push({cx,cy,sch:school,dir:rng()<0.5?-1:1,sp:22+rng()*22,baseY:cy}); }
+ for(let i=0;i<9;i++){ const deep=i>4; jellies.push({x:deep?(i%2?1500+rng()*400:2950+rng()*350):1250+rng()*600, y:deep?1850+rng()*450:950+rng()*400,
+   ph:rng()*6.28, drift:(rng()-0.5)*10, r:24+rng()*10}); }
+ for(let i=0;i<4;i++){ const homes=[[1660,1980],[1760,2000],[3100,2150],[3200,2380]];
+   eels.push({hx:homes[i][0], hy:homes[i][1], x:homes[i][0], y:homes[i][1], ph:rng()*6.28, biteCd:0}); }
+})();
+const turtle={x:700,y:480,dir:1,ph:0}, manta={x:2600,y:900,ph:0};
+const MAXP=420, parts=[]; for(let i=0;i<MAXP;i++)parts.push({on:false,x:0,y:0,vx:0,vy:0,life:0,max:1,r:2,kind:0});
+let pCursor=0;
+function spawnP(x,y,vx,vy,life,r,kind){ const p=parts[pCursor]; pCursor=(pCursor+1)%MAXP;
+ p.on=true;p.x=x;p.y=y;p.vx=vx;p.vy=vy;p.life=life;p.max=life;p.r=r;p.kind=kind||0; }
+const plankton=[]; for(let i=0;i<130;i++)plankton.push({x:rng()*W,y:rng()*H,ph:rng()*6.28,s:0.6+rng()*1.4});
+const kelps=[]; { const kr=mulberry(77); for(let i=0;i<110;i++){ const x=120+kr()*1900; if(x>1950&&x<2850)continue;
+  kelps.push({x, y:floorY(x), h:120+kr()*260, ph:kr()*6.28, w:7+kr()*7}); } }
+const flora=[]; { const fr=mulberry(99); for(let i=0;i<90;i++){ const x=1900+fr()*2800,y=1900+fr()*720;
+  flora.push({x,y:Math.min(y,floorY(x)-6),ph:fr()*6.28,c:fr()<0.72?"245,233,168":"127,231,220"}); } }
+
+/* ---------- input ---------- */
+const keys={}; let mouseHeld=false,mouseX=0,mouseY=0,useQueued=false;
+addEventListener("keydown",e=>{ const k=e.key.toLowerCase();
+ if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();
+ if(k==="e"&&!e.repeat)useQueued=true;
+ if((k==="escape"||k==="p")&&!e.repeat)onPauseKey();
+ if(k==="j"&&!e.repeat)toggleJournal();
+ keys[k]=true; AU.resume(); });
+addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
+cv.addEventListener("pointerdown",e=>{ AU.resume(); if(e.pointerType==="touch")return;
+ mouseHeld=true; mouseX=e.clientX; mouseY=e.clientY; });
+addEventListener("pointermove",e=>{ if(e.pointerType==="touch")return; mouseX=e.clientX; mouseY=e.clientY; });
+addEventListener("pointerup",e=>{ if(e.pointerType!=="touch")mouseHeld=false });
+const stick={active:false,id:null,dx:0,dy:0};
+const stickEl=$("stick"),knobEl=$("knob");
+function stickPos(e){ const r=stickEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=e.clientX-cx, dy=e.clientY-cy; const m=Math.hypot(dx,dy),max=42;
+ if(m>max){dx*=max/m;dy*=max/m} knobEl.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
+ stick.dx=dx/max; stick.dy=dy/max; }
+stickEl.addEventListener("pointerdown",e=>{ AU.resume(); stick.active=true; stick.id=e.pointerId; stickEl.setPointerCapture(e.pointerId); stickPos(e); e.preventDefault(); });
+stickEl.addEventListener("pointermove",e=>{ if(stick.active&&e.pointerId===stick.id)stickPos(e) });
+const stickEnd=e=>{ if(e.pointerId===stick.id){stick.active=false;stick.dx=0;stick.dy=0;knobEl.style.transform="translate(-50%,-50%)"} };
+stickEl.addEventListener("pointerup",stickEnd); stickEl.addEventListener("pointercancel",stickEnd);
+let touchDash=false;
+$("t-use").addEventListener("pointerdown",e=>{ e.preventDefault(); AU.resume(); useQueued=true; });
+$("t-dash").addEventListener("pointerdown",e=>{ e.preventDefault(); AU.resume(); touchDash=true; });
+$("t-dash").addEventListener("pointerup",()=>touchDash=false);
+$("t-dash").addEventListener("pointercancel",()=>touchDash=false);
+const IS_TOUCH=("ontouchstart" in window)||navigator.maxTouchPoints>0;
+
+/* ---------- UI helpers ---------- */
+let toastT=null,beatT=null;
+function toast(msg,ms){ const t=$("toast"); t.textContent=msg; t.classList.remove("hidden");
+ clearTimeout(toastT); toastT=setTimeout(()=>t.classList.add("hidden"),ms||3400); }
+function beat(msg){ const t=$("storybeat"); t.textContent=msg; t.classList.remove("hidden");
+ clearTimeout(beatT); beatT=setTimeout(()=>t.classList.add("hidden"),6500); }
+let zoneShown="",zoneT=null;
+function showZone(name){ if(name===zoneShown)return; zoneShown=name; const z=$("zonelabel");
+ z.textContent=name; z.style.opacity=1; clearTimeout(zoneT); zoneT=setTimeout(()=>z.style.opacity=0,2600); }
+function fmtTime(s){ s=Math.floor(s); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0") }
+function costText(c){ const ic={scrap:"🔩",fiber:"🌿",crystal:"🔷",pearl:"🦪"};
+ return Object.keys(c).map(k=>ic[k]+" "+c[k]).join("  "); }
+function canAfford(c){ return Object.keys(c).every(k=>S.res[k]>=c[k]) }
+function payCost(c){ Object.keys(c).forEach(k=>S.res[k]-=c[k]) }
+
+function setObjective(n, silent){ if(S.obj>=n)return; S.obj=n;
+ if(!silent){ toast("Objective complete — new objective set",2600); AU.ping(); }
+ updateHUD(); saveGame(); }
+function checkZoneObjectives(){ const z=S.zone;
+ if(S.obj===0&&(S.inside||z==="station"))setObjective(1);
+ if(S.obj===4&&z==="trench")setObjective(5);
+ if(S.obj===6&&z==="lab")setObjective(7);
+ if(S.obj===7&&S.cores>=3)setObjective(8);
+}
+function hurt(dmg,srcX){ if(S.hurtT>0||S.mode!=="play")return; S.hp-=dmg; S.hurtT=1.0;
+ AU.hurt(srcX!==undefined?clamp((srcX-S.px)/300,-1,1):0);
+ spawnP(S.px,S.py,-S.vx*0.3,-40,0.5,3,1);
+ if(S.hp<=0)die(); }
+function die(){ S.deaths++; S.hp=100; S.o2=o2max();
+ ["scrap","fiber","crystal","pearl"].forEach(k=>S.res[k]=Math.floor(S.res[k]*0.8));
+ S.px=2400; S.py=1330; S.vx=0; S.vy=0;
+ const f=$("fade"); f.style.opacity=1;
+ setTimeout(()=>{ f.style.opacity=0; toast("You blacked out. The station drone recovered you — 20% of carried resources were lost to the current.",5200); },650);
+ AU.splash(); updateHUD(); saveGame(); }
+function finishGame(){ S.finished=true; S.bestTime=S.bestTime?Math.min(S.bestTime,S.elapsed):S.elapsed;
+ setObjective(9,true); AU.swell(); saveGame();
+ $("ending-text").textContent="The Heart opens like an eye of light. The whispers resolve — not into words, but into welcome. Elena and her crew are here, woven into the glow, neither lost nor saved: listening, and now, heard. You understand at last: the station went dark because its people chose the deep. You carry their answer back to the light — and the choice, when your time comes, will be yours.";
+ $("ending-stats").textContent="Time "+fmtTime(S.elapsed)+"  ·  Best "+fmtTime(S.bestTime)+"  ·  Logs "+S.logsFound.length+"/10  ·  Memory Shells "+S.shellsFound.length+"/12  ·  Data Cores "+S.cores+"/3  ·  Blackouts "+S.deaths;
+ showScreen("ending"); S.mode="ending"; }
+
+/* ---------- interactions ---------- */
+function nearestInteract(){
+ const px=S.px,py=S.py; let best=null,bd=92*92;
+ const consider=(o)=>{ const dd=d2(px,py,o.x,o.y); if(dd<bd){bd=dd;best=o} };
+ for(const n of S.nodes){ if(n.taken)continue; consider({kind:"node",x:n.x,y:n.y,node:n,
+   label:"Gather "+({scrap:"Scrap Metal",fiber:"Kelp Fiber",crystal:"Glow Crystal",pearl:"Pearl"})[n.type]}) }
+ for(const l of LOGS){ if(S.logsFound.includes(l.id))continue;
+   consider({kind:"log",x:l.x,y:l.y,log:l,label:"Read research log"}) }
+ CORES.forEach((c,i)=>{ if(!S.coreTaken[i])consider({kind:"core",x:c.x,y:c.y,core:c,ci:i,label:"Recover Data Core"}) });
+ SHELLPOS.forEach((p,i)=>{ if(!S.shellsFound.includes(i))consider({kind:"shell",x:p[0],y:p[1],si:i,label:"Take Memory Shell"}) });
+ if(S.inside)for(const c of CONSOLES){ if(c.mod==="craft"&&!S.modules.workbench)continue;
+   consider({kind:"console",x:c.x,y:c.y,mod:c.mod,
+    label:c.mod==="craft"?"Use Workbench — craft equipment":(S.modules[c.mod]?"Console: "+MODULES.find(m=>m.id===c.mod).name+" (online)":"Repair: "+MODULES.find(m=>m.id===c.mod).name)}) }
+ for(const s of SIGNS)consider({kind:"sign",x:s.x,y:s.y,sign:s,label:"Read sign"});
+ if(!S.modules.power&&Math.abs(px-(DOOR.x+28))<110&&py>DOOR.y-40&&py<DOOR.y+DOOR.h+40)
+   best={kind:"door",x:DOOR.x+28,y:DOOR.y+300,label:"Sealed door — needs the Power Core"};
+ if(d2(px,py,HEART.x,HEART.y)<(HEART.r+70)*(HEART.r+70))
+   best={kind:"heart",x:HEART.x,y:HEART.y,label:S.obj>=8?"Commune with the Heart of the Deep":"The Heart of the Deep (the whispers are deafening here)"};
+ return best; }
+function doInteract(it){ if(!it)return; const pan=clamp((it.x-S.px)/300,-1,1);
+ if(it.kind==="node"){ const n=it.node; n.taken=true; if(n.rs>0)n.respawnAt=S.time+n.rs;
+   S.res[n.type]++; S.pickups++; AU.pickup(pan);
+   for(let i=0;i<6;i++)spawnP(n.x,n.y,(rng()-0.5)*60,-30-rng()*50,0.6,2.5,0);
+   toast("+1 "+({scrap:"Scrap Metal",fiber:"Kelp Fiber",crystal:"Glow Crystal",pearl:"Pearl"})[n.type],1400); }
+ else if(it.kind==="log"){ S.logsFound.push(it.log.id); AU.chime();
+   beat("“"+it.log.title+"” — added to your journal (J)."); saveGame(); }
+ else if(it.kind==="core"){ S.coreTaken[it.ci]=true; S.cores++; AU.coreSnd();
+   toast("Data Core recovered ("+S.cores+"/3)",3000);
+   for(let i=0;i<16;i++)spawnP(it.x,it.y,(rng()-0.5)*120,-rng()*90,0.9,3,0);
+   checkZoneObjectives(); saveGame(); }
+ else if(it.kind==="shell"){ S.shellsFound.push(it.si); AU.shellSnd();
+   toast("Memory Shell found ("+S.shellsFound.length+"/12) — a moment the crew left behind.",3200); saveGame(); }
+ else if(it.kind==="sign"){ toast(it.sign.t,4200); }
+ else if(it.kind==="door"){ toast("The laboratory door is sealed. Repair the Power Core at the station to open it.",3600); }
+ else if(it.kind==="heart"){ if(S.obj>=8)finishGame(); else toast("The whispers surge — something is still missing. Recover the Data Cores first.",3600); }
+ else if(it.kind==="console"){ if(it.mod==="craft")openCraft(); else openModule(it.mod); }
+ updateHUD(); }
+
+/* ---------- HUD ---------- */
+function updateHUD(){ if(!S)return;
+ $("o2fill").style.width=(100*S.o2/o2max())+"%"; $("o2num").textContent=Math.ceil(S.o2);
+ $("hpfill").style.width=clamp(S.hp,0,100)+"%"; $("hpnum").textContent=Math.ceil(S.hp);
+ $("o2meter").classList.toggle("low",S.o2/o2max()<=0.3);
+ $("hpmeter").classList.toggle("low",S.hp<=30);
+ $("r-scrap").textContent=S.res.scrap; $("r-fiber").textContent=S.res.fiber;
+ $("r-crystal").textContent=S.res.crystal; $("r-pearl").textContent=S.res.pearl;
+ $("r-shell").textContent=S.shellsFound.length+"/12"; $("r-core").textContent=S.cores+"/3";
+ $("objtext").textContent=OBJECTIVES[S.obj]+(S.obj===7?" ("+S.cores+"/3)":""); }
+
+/* ---------- simulation ---------- */
+function collide(px,py){ let x=clamp(px,26,W-26), y=clamp(py,34,H-8);
+ const fy=floorY(x)-16; if(y>fy)y=fy;
+ for(let i=0;i<ROCKS.length;i++){ const r=ROCKS[i],rr=r[2]+13,dd=d2(x,y,r[0],r[1]);
+   if(dd<rr*rr){ const d=Math.sqrt(dd)||1; x=r[0]+(x-r[0])/d*rr; y=r[1]+(y-r[1])/d*rr; } }
+ if(!S.modules.power&&x>DOOR.x-16&&x<DOOR.x+DOOR.w+16&&y>DOOR.y-8&&y<DOOR.y+DOOR.h+8){
+   x=(Math.abs(x-(DOOR.x-16))<Math.abs(x-(DOOR.x+DOOR.w+16)))?DOOR.x-16:DOOR.x+DOOR.w+16; }
+ return [x,y]; }
+let pressureToastT=0;
+function update(dt){ S.time+=dt; S.elapsed+=dt;
+ /* input vector */
+ let ix=0,iy=0;
+ if(keys["a"]||keys["arrowleft"])ix-=1; if(keys["d"]||keys["arrowright"])ix+=1;
+ if(keys["w"]||keys["arrowup"])iy-=1; if(keys["s"]||keys["arrowdown"])iy+=1;
+ if(stick.active&&(Math.abs(stick.dx)>0.12||Math.abs(stick.dy)>0.12)){ix=stick.dx;iy=stick.dy}
+ if(mouseHeld){ const wx=S.camX+mouseX,wy=S.camY+mouseY,dx=wx-S.px,dy=wy-S.py,m=Math.hypot(dx,dy);
+   if(m>24){ix=dx/m;iy=dy/m} }
+ const im=Math.hypot(ix,iy); if(im>1){ix/=im;iy/=im}
+ const wantDash=(keys["shift"]||touchDash)&&im>0.1;
+ if(wantDash&&S.dashCd<=0&&S.dashT<=0){ S.dashT=0.22; S.dashCd=0.9; S.o2=Math.max(0,S.o2-2); AU.noise(0.15,0.06); }
+ S.dashT=Math.max(0,S.dashT-dt); S.dashCd=Math.max(0,S.dashCd-dt);
+ const sp=maxSpeed()*(S.dashT>0?2.15:1), acc=950;
+ S.vx+=ix*acc*dt; S.vy+=iy*acc*dt;
+ const damp=Math.exp(-3.2*dt); if(!ix)S.vx*=damp; if(!iy)S.vy*=damp;
+ const vm=Math.hypot(S.vx,S.vy); if(vm>sp){S.vx*=sp/vm;S.vy*=sp/vm}
+ if(Math.abs(S.vx)>12)S.face=S.vx>0?1:-1;
+ const np=collide(S.px+S.vx*dt,S.py+S.vy*dt); S.px=np[0]; S.py=np[1];
+ S.hurtT=Math.max(0,S.hurtT-dt);
+ /* zone / station */
+ const zn=zoneAt(S.px,S.py); S.zone=zn.id; showZone(zn.name);
+ S.inside=S.px>STATION.x&&S.px<STATION.x+STATION.w&&S.py>STATION.y&&S.py<STATION.y+STATION.h;
+ /* oxygen */
+ let refilling=false;
+ if(S.inside)refilling=true;
+ if(!refilling)for(const p of POCKETS){ if(d2(S.px,S.py,p.x,p.y)<p.r*p.r){refilling=true;break} }
+ if(!refilling)for(const v of VENTS){ if(d2(S.px,S.py,v[0],v[1])<70*70){refilling=true;break} }
+ if(refilling){ S.o2=Math.min(o2max(),S.o2+30*dt); }
+ else{ let drain=1.05*(0.72+(S.py/H)*0.85); if(S.dashT>0)drain*=1.9; if(S.modules.oxygen)drain*=0.8;
+   S.o2-=drain*dt;
+   if(S.o2<=0){ S.o2=0; S.hp-=8*dt; if(S.hp<=0){die()} } }
+ const oratio=S.o2/o2max();
+ if(oratio<=0.30&&!S.warn30){S.warn30=true;AU.warn();toast("Oxygen at 30% — find air soon.",2600)}
+ if(oratio>0.36)S.warn30=false;
+ if(oratio<=0.15&&!S.warn15){S.warn15=true;AU.warn();toast("OXYGEN CRITICAL — 15%!",2600)}
+ if(oratio>0.21)S.warn15=false;
+ /* pressure */
+ pressureToastT-=dt;
+ if(S.px>PRESSURE.x&&S.py>PRESSURE.y&&!S.equip.suit){ S.hp-=6*dt;
+   if(pressureToastT<=0){pressureToastT=4;toast("CRUSHING PRESSURE — you need the Pressure Suit!",2400);AU.hurt(0)}
+   if(S.hp<=0)die(); }
+ /* hazards */
+ for(const j of jellies){ if(d2(S.px,S.py,j.x,j.y)<(j.r+15)*(j.r+15))hurt(12,j.x); }
+ for(let i=0;i<URCHINS.length;i++){ const u=URCHINS[i]; if(d2(S.px,S.py,u[0],u[1])<30*30)hurt(8,u[0]); }
+ /* nodes respawn */
+ for(const n of S.nodes){ if(n.taken&&n.rs>0&&S.time>=n.respawnAt)n.taken=false; }
+ /* interact */
+ const it=nearestInteract(); const pr=$("prompt");
+ if(it){ pr.innerHTML="<b>[E]</b> "+it.label; pr.classList.remove("hidden"); } else pr.classList.add("hidden");
+ if(useQueued){ doInteract(it); }
+ useQueued=false;
+ /* creatures */
+ for(const f of fishes){ f.cx+=f.dir*f.sp*dt; if(f.cx<160){f.cx=160;f.dir=1} if(f.cx>4640){f.cx=4640;f.dir=-1}
+   f.cy=f.baseY+Math.sin(S.time*0.4+f.baseY)*36;
+   if(d2(S.px,S.py,f.cx,f.cy)<150*150){ f.cx+=(f.cx-S.px)*0.9*dt; f.cy+=(f.cy-S.py)*0.9*dt; } }
+ for(const j of jellies){ j.ph+=dt*1.6; j.x+=j.drift*dt+Math.sin(S.time*0.3+j.ph)*6*dt; j.y+=Math.sin(S.time*0.5+j.ph)*9*dt; }
+ for(const e of eels){ e.ph+=dt*3; e.biteCd-=dt;
+   const near=d2(S.px,S.py,e.x,e.y)<270*270&&S.zone==="trench";
+   const tx=near?S.px:e.hx, ty=near?S.py:e.hy, dx=tx-e.x, dy=ty-e.y, m=Math.hypot(dx,dy)||1, es=near?128:44;
+   e.x+=dx/m*es*dt; e.y+=dy/m*es*dt;
+   if(near&&m<36&&e.biteCd<=0){ e.biteCd=1.2; hurt(15,e.x); } }
+ turtle.ph+=dt; turtle.x+=turtle.dir*17*dt; if(turtle.x>2300)turtle.dir=-1; if(turtle.x<220)turtle.dir=1;
+ turtle.y=470+Math.sin(turtle.ph*0.6)*26;
+ manta.ph+=dt; manta.x=2550+Math.sin(manta.ph*0.045)*1350; manta.y=860+Math.sin(manta.ph*0.12)*130;
+ /* particles */
+ S.bubbleT-=dt;
+ if(S.bubbleT<=0){ S.bubbleT=0.34; spawnP(S.px+S.face*14,S.py-8,(rng()-0.5)*8,-34-rng()*22,1.6,2.2,0);
+   if(rng()<0.5){const v=VENTS[Math.floor(rng()*VENTS.length)];spawnP(v[0],v[1],0,-46,2.2,2.6,0)} }
+ const pm=GFX[settings.gfx].pm;
+ if(rng()<0.32*pm){ const p=POCKETS[Math.floor(rng()*POCKETS.length)]; spawnP(p.x+(rng()-0.5)*90,p.y,-6,-26,2.6,2,0); }
+ for(const p of parts){ if(!p.on)continue; p.life-=dt; if(p.life<=0){p.on=false;continue}
+   if(p.kind===0)p.vy-=26*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; }
+ /* camera */
+ const tx=S.px-vw/2, ty=S.py-vh/2, k=1-Math.exp(-5.5*dt);
+ S.camX=W<=vw?(W-vw)/2:clamp(lerp(S.camX,tx,k),0,W-vw);
+ S.camY=H<=vh?(H-vh)/2:clamp(lerp(S.camY,ty,k),0,H-vh);
+ /* sonar ping sfx */
+ if(S.equip.scanner){ S.pingT-=dt; if(S.pingT<=0){S.pingT=6;AU.ping()} }
+ /* vignette */
+ $("vig").style.opacity=(oratio<=0.15||S.hp<=25)?0.85:(S.px>PRESSURE.x&&S.py>PRESSURE.y&&!S.equip.suit)?0.55:0;
+ checkZoneObjectives();
+ S.saveT+=dt; if(S.saveT>10){S.saveT=0;saveGame()}
+ updateHUD();
+}
+
+/* ---------- rendering ---------- */
+const darkCv=document.createElement("canvas"), dctx=darkCv.getContext("2d");
+function ridge(x,seed,amp,base){ return base+Math.sin(x*0.0016+seed)*amp+Math.sin(x*0.0043+seed*2)*amp*0.4 }
+function render(){ ctx.setTransform(dpr,0,0,dpr,0,0);
+ const camX=S?S.camX:0, camY=S?S.camY:0, t=S?S.time:performance.now()/1000;
+ const depthT=clamp((camY+vh/2)/H,0,1);
+ const topC=[46-30*depthT,125-88*depthT,140-96*depthT], botC=[11+2*depthT,34-14*depthT,57-26*depthT];
+ const g=ctx.createLinearGradient(0,0,0,vh);
+ g.addColorStop(0,`rgb(${topC[0]|0},${topC[1]|0},${topC[2]|0})`); g.addColorStop(1,`rgb(${botC[0]|0},${botC[1]|0},${botC[2]|0})`);
+ ctx.fillStyle=g; ctx.fillRect(0,0,vw,vh);
+ /* parallax ridges */
+ ctx.fillStyle="rgba(16,58,84,0.55)"; ctx.beginPath(); ctx.moveTo(0,vh);
+ for(let sx=0;sx<=vw;sx+=46)ctx.lineTo(sx,ridge(sx+camX*0.25,3,90,vh*0.52)-camY*0.12);
+ ctx.lineTo(vw,vh); ctx.fill();
+ ctx.fillStyle="rgba(10,40,62,0.7)"; ctx.beginPath(); ctx.moveTo(0,vh);
+ for(let sx=0;sx<=vw;sx+=38)ctx.lineTo(sx,ridge(sx+camX*0.5,9,70,vh*0.68)-camY*0.25);
+ ctx.lineTo(vw,vh); ctx.fill();
+ /* god rays in the shallows */
+ if(camY<950){ ctx.save(); ctx.globalCompositeOperation="lighter";
+   for(let i=0;i<5;i++){ const rx=((i*430+Math.sin(t*0.11+i)*36-camX*0.85)%(vw+420)+(vw+420))%(vw+420)-210;
+     const rg=ctx.createLinearGradient(rx,0,rx+70,vh*0.75); rg.addColorStop(0,"rgba(213,240,232,0.10)"); rg.addColorStop(1,"rgba(213,240,232,0)");
+     ctx.fillStyle=rg; ctx.beginPath(); ctx.moveTo(rx,-10); ctx.lineTo(rx+54,-10); ctx.lineTo(rx+150,vh*0.75); ctx.lineTo(rx+10,vh*0.75); ctx.fill(); }
+   ctx.restore(); }
+ const X=x=>x-camX, Y=y=>y-camY;
+ /* floor */
+ ctx.beginPath(); const fx0=camX-60,fx1=camX+vw+60; ctx.moveTo(X(fx0),Y(floorY(fx0)));
+ for(let x=fx0;x<=fx1;x+=42)ctx.lineTo(X(x),Y(floorY(x)));
+ ctx.lineTo(X(fx1),vh+80); ctx.lineTo(X(fx0),vh+80); ctx.closePath();
+ const fg=ctx.createLinearGradient(0,0,0,vh); fg.addColorStop(0,"#1D4A5E"); fg.addColorStop(1,"#081C2C");
+ ctx.fillStyle=fg; ctx.fill();
+ ctx.beginPath(); ctx.moveTo(X(fx0),Y(floorY(fx0)));
+ for(let x=fx0;x<=fx1;x+=42)ctx.lineTo(X(x),Y(floorY(x)));
+ ctx.strokeStyle="rgba(213,240,232,0.35)"; ctx.lineWidth=2.5; ctx.stroke();
+ /* rocks */
+ for(const r of ROCKS){ if(r[0]+r[2]<camX-80||r[0]-r[2]>camX+vw+80)continue;
+   ctx.fillStyle="#173E54"; ctx.beginPath(); ctx.arc(X(r[0]),Y(r[1]),r[2],0,6.29); ctx.fill();
+   ctx.fillStyle="rgba(213,240,232,0.10)"; ctx.beginPath(); ctx.arc(X(r[0]-r[2]*0.25),Y(r[1]-r[2]*0.3),r[2]*0.55,0,6.29); ctx.fill(); }
+ /* kelp */
+ ctx.lineCap="round";
+ for(const k of kelps){ if(k.x<camX-60||k.x>camX+vw+60)continue; const sway=Math.sin(t*0.9+k.ph)*13;
+   ctx.strokeStyle="rgba(64,160,120,0.75)"; ctx.lineWidth=k.w;
+   ctx.beginPath(); ctx.moveTo(X(k.x),Y(k.y)); ctx.quadraticCurveTo(X(k.x+sway*0.4),Y(k.y-k.h*0.55),X(k.x+sway),Y(k.y-k.h)); ctx.stroke();
+   ctx.fillStyle="rgba(127,231,190,0.5)"; ctx.beginPath(); ctx.ellipse(X(k.x+sway),Y(k.y-k.h),5,9,sway*0.03,0,6.29); ctx.fill(); }
+ /* O2 vents */
+ for(const v of VENTS){ if(v[0]<camX-90||v[0]>camX+vw+90)continue;
+   ctx.strokeStyle="rgba(94,200,150,0.9)"; ctx.lineWidth=5; ctx.beginPath();
+   ctx.moveTo(X(v[0]),Y(v[1])); ctx.quadraticCurveTo(X(v[0]+8),Y(v[1]-34),X(v[0]+Math.sin(t*1.4+v[0])*10),Y(v[1]-62)); ctx.stroke();
+   ctx.strokeStyle="rgba(127,231,220,"+(0.35+0.2*Math.sin(t*2+v[0]))+")"; ctx.lineWidth=1.6;
+   ctx.beginPath(); ctx.arc(X(v[0]),Y(v[1]-16),15+3*Math.sin(t*2+v[0]),0,6.29); ctx.stroke(); }
+ /* air pockets */
+ for(const p of POCKETS){ if(p.x+p.r<camX||p.x-p.r>camX+vw)continue;
+   const pg=ctx.createRadialGradient(X(p.x),Y(p.y),6,X(p.x),Y(p.y),p.r);
+   pg.addColorStop(0,"rgba(213,240,232,0.20)"); pg.addColorStop(0.8,"rgba(127,231,220,0.07)"); pg.addColorStop(1,"rgba(127,231,220,0.22)");
+   ctx.fillStyle=pg; ctx.beginPath(); ctx.arc(X(p.x),Y(p.y),p.r,0,6.29); ctx.fill(); }
+ drawStation(X,Y,t);
+ /* laboratory door */
+ if(!S.modules.power){ ctx.fillStyle="#33566B"; ctx.fillRect(X(DOOR.x),Y(DOOR.y),DOOR.w,DOOR.h);
+   ctx.fillStyle="#F5E9A8"; for(let y=DOOR.y+26;y<DOOR.y+DOOR.h-10;y+=64)ctx.fillRect(X(DOOR.x)+6,Y(y),DOOR.w-12,9);
+   ctx.fillStyle="#0B2239"; ctx.fillRect(X(DOOR.x)+DOOR.w/2-4,Y(DOOR.y),8,DOOR.h); }
+ else { ctx.fillStyle="rgba(127,231,220,0.14)"; ctx.fillRect(X(DOOR.x),Y(DOOR.y),DOOR.w,DOOR.h); }
+ /* resource nodes */
+ for(const n of S.nodes){ if(n.taken)continue; if(n.x<camX-70||n.x>camX+vw+70||n.y<camY-70||n.y>camY+vh+70)continue;
+   const bob=Math.sin(t*1.7+n.ph)*3, x=X(n.x), y=Y(n.y)+bob;
+   if(n.type==="scrap"){ ctx.save(); ctx.translate(x,y); ctx.rotate(0.5+Math.sin(n.ph)*0.2);
+     ctx.fillStyle="#8FA6B3"; ctx.fillRect(-11,-5,22,10); ctx.fillStyle="#5E7684"; ctx.fillRect(-7,-11,9,9); ctx.restore(); }
+   else if(n.type==="fiber"){ ctx.strokeStyle="#4FB286"; ctx.lineWidth=4; ctx.beginPath();
+     for(let b=-1;b<=1;b++){ ctx.moveTo(x+b*6,y+8); ctx.quadraticCurveTo(x+b*9,y-8,x+b*7+Math.sin(t*1.3+n.ph)*4,y-20); } ctx.stroke(); }
+   else if(n.type==="crystal"){ if(GFX[settings.gfx].glow){ctx.shadowColor="#7FE7DC";ctx.shadowBlur=13}
+     ctx.fillStyle="#8FF2E4"; ctx.beginPath(); ctx.moveTo(x,y-15); ctx.lineTo(x+9,y); ctx.lineTo(x,y+13); ctx.lineTo(x-9,y); ctx.closePath(); ctx.fill(); ctx.shadowBlur=0; }
+   else if(n.type==="pearl"){ ctx.fillStyle="#CBB8D9"; ctx.beginPath(); ctx.arc(x,y+4,12,3.4,6.0); ctx.fill();
+     ctx.fillStyle="#A98FC0"; ctx.beginPath(); ctx.arc(x,y+5,12,0.4,2.8); ctx.fill();
+     ctx.fillStyle="#FDF6EC"; ctx.beginPath(); ctx.arc(x,y-1,4.4,0,6.29); ctx.fill(); } }
+ /* logs, cores, shells */
+ for(const l of LOGS){ if(S.logsFound.includes(l.id))continue; if(l.x<camX-60||l.x>camX+vw+60)continue;
+   ctx.fillStyle="#12293D"; ctx.fillRect(X(l.x)-11,Y(l.y)-14,22,28);
+   ctx.fillStyle=(Math.sin(t*3.4+l.id)>0)?"#F5E9A8":"#8a7f4d"; ctx.beginPath(); ctx.arc(X(l.x),Y(l.y)-4,3.6,0,6.29); ctx.fill();
+   ctx.fillStyle="rgba(245,233,168,0.75)"; ctx.fillRect(X(l.x)-6,Y(l.y)+5,12,3); }
+ CORES.forEach((c,i)=>{ if(S.coreTaken[i])return; if(c.x<camX-60||c.x>camX+vw+60)return;
+   const pl=1+0.14*Math.sin(t*2.6+i);
+   ctx.strokeStyle="rgba(127,231,220,0.8)"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(X(c.x),Y(c.y),15*pl,0,6.29); ctx.stroke();
+   ctx.fillStyle="#234B5E"; ctx.fillRect(X(c.x)-8,Y(c.y)-11,16,22);
+   ctx.fillStyle="#7FE7DC"; ctx.fillRect(X(c.x)-4,Y(c.y)-6,8,12); });
+ SHELLPOS.forEach((p,i)=>{ if(S.shellsFound.includes(i))return; if(p[0]<camX-60||p[0]>camX+vw+60)return;
+   const x=X(p[0]),y=Y(p[1]);
+   if(S.equip.scanner){ ctx.strokeStyle="rgba(245,233,168,"+(0.4+0.3*Math.sin(t*3+i))+")"; ctx.lineWidth=1.6;
+     ctx.beginPath(); ctx.arc(x,y,17+3*Math.sin(t*3+i),0,6.29); ctx.stroke(); }
+   ctx.fillStyle="#E8CFC8"; ctx.beginPath(); ctx.arc(x,y,9,0,6.29); ctx.fill();
+   ctx.strokeStyle="#B98d84"; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(x,y,5.6,0.6,5.2); ctx.stroke();
+   ctx.beginPath(); ctx.arc(x,y,2.6,0.6,5.2); ctx.stroke(); });
+ /* signs */
+ ctx.fillStyle="#3A5A44";
+ for(const s of SIGNS){ if(s.x<camX-60||s.x>camX+vw+60)continue;
+   ctx.fillRect(X(s.x)-3,Y(s.y),6,26); ctx.fillStyle="#D5F0E8"; ctx.fillRect(X(s.x)-24,Y(s.y)-24,48,24);
+   ctx.fillStyle="#0B2239"; ctx.font="bold 15px sans-serif"; ctx.textAlign="center"; ctx.fillText("?",X(s.x),Y(s.y)-6); ctx.fillStyle="#3A5A44"; }
+ /* urchins */
+ for(const u of URCHINS){ if(u[0]<camX-50||u[0]>camX+vw+50)continue; const x=X(u[0]),y=Y(u[1]);
+   ctx.strokeStyle="#0A1420"; ctx.lineWidth=2.4; ctx.beginPath();
+   for(let a=0;a<8;a++){ const an=a/8*6.283+0.4; ctx.moveTo(x,y); ctx.lineTo(x+Math.cos(an)*15,y+Math.sin(an)*15); } ctx.stroke();
+   ctx.fillStyle="#101E2E"; ctx.beginPath(); ctx.arc(x,y,7.5,0,6.29); ctx.fill(); }
+ drawLife(X,Y,t);
+ drawHeart(X,Y,t);
+ /* particles */
+ for(const p of parts){ if(!p.on)continue; const a=clamp(p.life/p.max,0,1);
+   if(p.kind===0){ ctx.strokeStyle="rgba(213,240,232,"+(0.55*a)+")"; ctx.lineWidth=1.2;
+     ctx.beginPath(); ctx.arc(X(p.x),Y(p.y),p.r,0,6.29); ctx.stroke(); }
+   else { ctx.fillStyle="rgba(245,233,168,"+(0.85*a)+")"; ctx.beginPath(); ctx.arc(X(p.x),Y(p.y),p.r,0,6.29); ctx.fill(); } }
+ /* plankton */
+ ctx.fillStyle="rgba(213,240,232,0.35)";
+ for(const pl of plankton){ const px=((pl.x-camX*0.82)%W+W)%W, py=((pl.y-camY*0.82)%H+H)%H;
+   if(px>vw||py>vh)continue; ctx.fillRect(px+Math.sin(t*0.7+pl.ph)*4,py,pl.s,pl.s); }
+ if(S&&S.mode!=="menu")drawPlayer(X,Y,t);
+ drawDarkness(camX,camY,t);
+ drawMinimap();
+}
+
+function drawStation(X,Y,t){ const st=STATION, x=X(st.x), y=Y(st.y);
+ if(x+st.w< -80||x>vw+80)return;
+ /* support struts down to the seabed */
+ ctx.fillStyle="rgba(24,58,78,0.9)";
+ for(const dx of [90,st.w-120]){ const top=y+st.h-8, bot=Y(floorY(st.x+dx+15));
+   ctx.beginPath(); ctx.moveTo(x+dx,top); ctx.lineTo(x+dx+30,top); ctx.lineTo(x+dx+40,bot); ctx.lineTo(x+dx-10,bot); ctx.closePath(); ctx.fill(); }
+ ctx.fillStyle="rgba(38,84,104,0.92)"; roundRect(x,y,st.w,st.h,26); ctx.fill();
+ ctx.strokeStyle="rgba(213,240,232,0.5)"; ctx.lineWidth=2.5; roundRect(x,y,st.w,st.h,26); ctx.stroke();
+ /* deck lines + pipes */
+ ctx.strokeStyle="rgba(213,240,232,0.14)"; ctx.lineWidth=2;
+ for(const dy of [190,330,470]){ ctx.beginPath(); ctx.moveTo(x+18,y+dy); ctx.lineTo(x+st.w-18,y+dy); ctx.stroke(); }
+ ctx.strokeStyle="rgba(127,231,220,0.16)"; ctx.lineWidth=5;
+ ctx.beginPath(); ctx.moveTo(x+26,y+40); ctx.lineTo(x+26,y+st.h-40); ctx.stroke();
+ ctx.beginPath(); ctx.moveTo(x+st.w-26,y+40); ctx.lineTo(x+st.w-26,y+st.h-40); ctx.stroke();
+ /* domes */
+ for(const dx of [130,360,590]){ ctx.fillStyle="rgba(90,160,180,0.35)"; ctx.beginPath(); ctx.arc(x+dx,y+6,64,3.14,0); ctx.fill();
+   ctx.strokeStyle="rgba(213,240,232,0.4)"; ctx.stroke(); }
+ /* windows */
+ const lit=S.modules.power;
+ for(let i=0;i<9;i++){ const wx=x+52+i*78, wy=y+96;
+   ctx.fillStyle=lit?"rgba(245,233,168,0.92)":"rgba(120,150,160,0.35)";
+   roundRect(wx,wy,34,24,6); ctx.fill();
+   if(lit&&GFX[settings.gfx].glow){ ctx.fillStyle="rgba(245,233,168,0.13)"; ctx.beginPath(); ctx.arc(wx+17,wy+12,26,0,6.29); ctx.fill(); } }
+ /* label */
+ ctx.fillStyle="rgba(213,240,232,0.9)"; ctx.font="700 21px sans-serif"; ctx.textAlign="center";
+ ctx.fillText("S T A T I O N   M E R I D I A N",x+st.w/2,y+42);
+ /* consoles */
+ for(const c of CONSOLES){ const on=c.mod==="craft"?S.modules.workbench:S.modules[c.mod];
+   if(c.mod==="craft"&&!S.modules.workbench)continue;
+   ctx.fillStyle="#12293D"; roundRect(X(c.x)-15,Y(c.y)-20,30,40,5); ctx.fill();
+   ctx.fillStyle=on?"#7FE7DC":"#B9A7D9"; ctx.beginPath(); ctx.arc(X(c.x),Y(c.y)-6,4.4,0,6.29); ctx.fill();
+   ctx.fillStyle="rgba(213,240,232,0.65)"; ctx.fillRect(X(c.x)-9,Y(c.y)+4,18,3); }
+ /* air shimmer inside */
+ ctx.fillStyle="rgba(213,240,232,0.05)"; roundRect(x+8,y+8,st.w-16,st.h-16,20); ctx.fill(); }
+function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
+ ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function drawLife(X,Y,t){
+ /* fish schools */
+ for(const f of fishes){ for(const s of f.sch){ const fx=f.cx+s.ox+Math.sin(t*2.2+s.ph)*7, fy=f.cy+s.oy+Math.cos(t*1.7+s.ph)*4;
+   if(fx<S.camX-40||fx>S.camX+vw+40)continue; const x=X(fx),y=Y(fy);
+   ctx.fillStyle="rgba(160,225,210,0.85)"; ctx.beginPath(); ctx.ellipse(x,y,8.5,3.8,0,0,6.29); ctx.fill();
+   ctx.beginPath(); ctx.moveTo(x-f.dir*8,y); ctx.lineTo(x-f.dir*14,y-4.4); ctx.lineTo(x-f.dir*14,y+4.4); ctx.closePath(); ctx.fill(); } }
+ /* turtle */
+ { const x=X(turtle.x),y=Y(turtle.y); if(x>-90&&x<vw+90){ ctx.fillStyle="#4E8F6E";
+   ctx.beginPath(); ctx.ellipse(x,y,30,19,0,0,6.29); ctx.fill();
+   ctx.fillStyle="#6FAE87"; ctx.beginPath(); ctx.ellipse(x,y,21,12.5,0,0,6.29); ctx.fill();
+   ctx.fillStyle="#4E8F6E"; ctx.beginPath(); ctx.arc(x+turtle.dir*34,y-2,8,0,6.29); ctx.fill();
+   const fl=Math.sin(t*2.4)*7; ctx.beginPath(); ctx.ellipse(x-14,y+13+fl,11,4.6,0.5,0,6.29); ctx.fill();
+   ctx.beginPath(); ctx.ellipse(x+15,y+13-fl,11,4.6,-0.5,0,6.29); ctx.fill(); } }
+ /* manta */
+ { const x=X(manta.x),y=Y(manta.y); if(x>-190&&x<vw+190){ const flap=Math.sin(t*1.5)*13;
+   ctx.fillStyle="rgba(64,104,134,0.92)"; ctx.beginPath(); ctx.moveTo(x-135,y+flap);
+   ctx.quadraticCurveTo(x-60,y-30-flap*0.4,x,y-10); ctx.quadraticCurveTo(x+60,y-30-flap*0.4,x+135,y+flap);
+   ctx.quadraticCurveTo(x+55,y+17,x,y+12); ctx.quadraticCurveTo(x-55,y+17,x-135,y+flap); ctx.fill();
+   ctx.fillStyle="rgba(213,240,232,0.35)"; ctx.beginPath(); ctx.ellipse(x,y+3,17,5.5,0,0,6.29); ctx.fill();
+   ctx.strokeStyle="rgba(64,104,134,0.92)"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x,y+10);
+   ctx.quadraticCurveTo(x-8,y+52,x+4,y+86); ctx.stroke(); } }
+ /* jellyfish */
+ for(const j of jellies){ if(j.x<S.camX-60||j.x>S.camX+vw+60)continue; const x=X(j.x),y=Y(j.y),pu=1+0.13*Math.sin(j.ph);
+   ctx.fillStyle="rgba(201,182,232,0.5)"; ctx.beginPath(); ctx.arc(x,y,j.r*pu,3.14,0); ctx.fill();
+   ctx.fillStyle="rgba(230,220,250,0.35)"; ctx.beginPath(); ctx.arc(x,y,j.r*0.55*pu,3.14,0); ctx.fill();
+   ctx.strokeStyle="rgba(201,182,232,0.55)"; ctx.lineWidth=2; ctx.beginPath();
+   for(let tn=-2;tn<=2;tn++){ const tx=x+tn*j.r*0.32; ctx.moveTo(tx,y); ctx.quadraticCurveTo(tx+Math.sin(j.ph*1.4+tn)*7,y+j.r*1.1,tx+Math.sin(j.ph*1.4+tn+1)*9,y+j.r*1.9); } ctx.stroke(); }
+ /* eels */
+ for(const e of eels){ if(e.x<S.camX-90||e.x>S.camX+vw+90)continue;
+   ctx.strokeStyle="#1E5C50"; ctx.lineWidth=8; ctx.lineCap="round"; ctx.beginPath();
+   for(let sgm=0;sgm<=6;sgm++){ const ex=e.x-sgm*13, ey=e.y+Math.sin(e.ph+sgm*0.85)*8; sgm===0?ctx.moveTo(X(ex),Y(ey)):ctx.lineTo(X(ex),Y(ey)); } ctx.stroke();
+   ctx.fillStyle="#F5E9A8"; ctx.beginPath(); ctx.arc(X(e.x)+3,Y(e.y)-2,2.2,0,6.29); ctx.fill(); }
+}
+function drawHeart(X,Y,t){ const x=X(HEART.x),y=Y(HEART.y); if(x<-340||x>vw+340||y<-340||y>vh+340)return;
+ const pulse=1+0.07*Math.sin(t*1.7), r=HEART.r*pulse;
+ const g=ctx.createRadialGradient(x,y,8,x,y,r*2.1);
+ g.addColorStop(0,"rgba(255,246,190,0.95)"); g.addColorStop(0.35,"rgba(245,233,168,0.55)");
+ g.addColorStop(0.7,"rgba(127,231,220,0.20)"); g.addColorStop(1,"rgba(127,231,220,0)");
+ ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r*2.1,0,6.29); ctx.fill();
+ ctx.fillStyle="rgba(255,250,214,0.95)"; ctx.beginPath(); ctx.arc(x,y,r*0.42,0,6.29); ctx.fill();
+ ctx.strokeStyle="rgba(245,233,168,0.5)"; ctx.lineWidth=2.5;
+ for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(x,y,r*(0.75+i*0.33)+Math.sin(t*1.7-i)*5,0,6.29); ctx.stroke(); }
+ ctx.strokeStyle="rgba(127,231,220,0.4)"; ctx.lineWidth=3; ctx.beginPath();
+ for(let i=0;i<6;i++){ const a=i/6*6.283+t*0.07; ctx.moveTo(x+Math.cos(a)*r*0.4,y+Math.sin(a)*r*0.4);
+   ctx.quadraticCurveTo(x+Math.cos(a)*r*1.1,y+Math.sin(a)*r*1.1+16,x+Math.cos(a+0.4)*r*1.5,y+Math.sin(a+0.4)*r*1.5); } ctx.stroke(); }
+function drawPlayer(X,Y,t){ const x=X(S.px),y=Y(S.py),f=S.face;
+ ctx.save(); ctx.translate(x,y);
+ if(S.hurtT>0.55){ ctx.shadowColor="#E0556B"; ctx.shadowBlur=16; }
+ /* fins */
+ ctx.fillStyle="#2E7D8C"; const kick=Math.sin(t*7)*6*(Math.min(1,Math.hypot(S.vx,S.vy)/120));
+ ctx.save(); ctx.translate(-f*15,7); ctx.rotate(f*0.5+kick*0.02*f); ctx.beginPath(); ctx.ellipse(0,4,11,4.4,0,0,6.29); ctx.fill(); ctx.restore();
+ /* body */
+ ctx.fillStyle="#3E6E8E"; roundRect(-16,-7,32,14,7); ctx.fill();
+ /* tank */
+ ctx.fillStyle="#C8D6DC"; roundRect(-11,-13,19,7,3.5); ctx.fill();
+ /* head + mask */
+ ctx.fillStyle="#E8C39E"; ctx.beginPath(); ctx.arc(f*15,0,8.4,0,6.29); ctx.fill();
+ ctx.fillStyle="#7FE7DC"; roundRect(f*15-2,-5,9,10,4); ctx.fill();
+ /* lamp on helmet */
+ if(S.equip.lamp){ ctx.fillStyle="#F5E9A8"; ctx.beginPath(); ctx.arc(f*15,-8,3,0,6.29); ctx.fill(); }
+ /* arm */
+ ctx.strokeStyle="#3E6E8E"; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(f*6,5);
+ ctx.lineTo(f*15,10+Math.sin(t*3)*2.4); ctx.stroke();
+ ctx.restore(); ctx.shadowBlur=0; }
+function drawDarkness(camX,camY,t){ const px=S.px,py=S.py;
+ const dark=darkAt(px,py); if(dark<0.03)return;
+ if(darkCv.width!==Math.round(vw)||darkCv.height!==Math.round(vh)){darkCv.width=Math.round(vw);darkCv.height=Math.round(vh)}
+ dctx.setTransform(1,0,0,1,0,0); dctx.globalCompositeOperation="source-over"; dctx.clearRect(0,0,vw,vh);
+ dctx.fillStyle="rgba(2,9,19,"+dark+")"; dctx.fillRect(0,0,vw,vh);
+ dctx.globalCompositeOperation="destination-out";
+ const cut=(x,y,r,a)=>{ const g=dctx.createRadialGradient(x,y,4,x,y,r);
+   g.addColorStop(0,"rgba(0,0,0,"+a+")"); g.addColorStop(1,"rgba(0,0,0,0)"); dctx.fillStyle=g;
+   dctx.beginPath(); dctx.arc(x,y,r,0,6.29); dctx.fill(); };
+ const sx=px-camX, sy=py-camY, lampR=S.equip.lamp?295:102;
+ cut(sx,sy,lampR,0.97);
+ if(S.equip.lamp){ const cg=dctx.createRadialGradient(sx,sy,10,sx+S.face*190,sy,330);
+   cg.addColorStop(0,"rgba(0,0,0,0.55)"); cg.addColorStop(1,"rgba(0,0,0,0)"); dctx.fillStyle=cg;
+   dctx.beginPath(); dctx.arc(sx+S.face*150,sy,215,0,6.29); dctx.fill(); }
+ if(S.modules.power)cut(STATION.x+STATION.w/2-camX,STATION.y+STATION.h/2-camY,430,0.5);
+ cut(HEART.x-camX,HEART.y-camY,330,0.85);
+ for(const fl of flora)cut(fl.x-camX,fl.y-camY,44,0.5);
+ for(const n of S.nodes)if(n.type==="crystal"&&!n.taken)cut(n.x-camX,n.y-camY,52,0.55);
+ for(const l of LOGS)if(!S.logsFound.includes(l.id))cut(l.x-camX,l.y-camY,36,0.4);
+ CORES.forEach((c,i)=>{ if(!S.coreTaken[i])cut(c.x-camX,c.y-camY,48,0.5) });
+ ctx.drawImage(darkCv,0,0,vw,vh);
+ /* bioluminescent flora glows on top of the dark */
+ ctx.save(); ctx.globalCompositeOperation="lighter";
+ for(const fl of flora){ if(fl.x<camX-40||fl.x>camX+vw+40||fl.y<camY-40||fl.y>camY+vh+40)continue;
+   const a=0.24+0.17*Math.sin(t*1.8+fl.ph);
+   ctx.fillStyle="rgba("+fl.c+","+a+")"; ctx.beginPath(); ctx.arc(fl.x-camX,fl.y-camY,3.4,0,6.29); ctx.fill();
+   ctx.fillStyle="rgba("+fl.c+","+(a*0.3)+")"; ctx.beginPath(); ctx.arc(fl.x-camX,fl.y-camY,10,0,6.29); ctx.fill(); }
+ ctx.restore(); }
+const mm=$("minimap").getContext("2d");
+function drawMinimap(){ if(vh<=430)return; const mw=168,mh=96,sx=mw/W,sy=mh/H;
+ mm.clearRect(0,0,mw,mh);
+ const blocks=[["rgba(94,180,190,0.5)",0,0,1560,1060],["rgba(64,150,105,0.5)",0,1060,2050,1640],
+  ["rgba(70,110,150,0.55)",1560,0,1340,1720],["rgba(88,74,140,0.55)",0,1720,3312,980],
+  ["rgba(120,90,150,0.5)",3312,0,1488,2050],["rgba(150,90,130,0.5)",3312,2050,1488,650]];
+ for(const b of blocks){ mm.fillStyle=b[0]; mm.fillRect(b[1]*sx,b[2]*sy,b[3]*sx,b[4]*sy); }
+ mm.fillStyle="#D5F0E8"; mm.fillRect(STATION.x*sx,STATION.y*sy,STATION.w*sx,STATION.h*sy);
+ if(!S.modules.power){ mm.fillStyle="#F5E9A8"; mm.fillRect(DOOR.x*sx,DOOR.y*sy,3,DOOR.h*sy); }
+ if(S.modules.sonar){ mm.fillStyle="#F5E9A8";
+   for(const l of LOGS)if(!S.logsFound.includes(l.id))mm.fillRect(l.x*sx-1.5,l.y*sy-1.5,3,3);
+   mm.fillStyle="#7FE7DC"; CORES.forEach((c,i)=>{ if(!S.coreTaken[i])mm.fillRect(c.x*sx-2,c.y*sy-2,4,4) }); }
+ if(S.modules.sonar||S.equip.scanner){ mm.fillStyle="#FFFFFF";
+   SHELLPOS.forEach((p,i)=>{ if(!S.shellsFound.includes(i))mm.fillRect(p[0]*sx-1.2,p[1]*sy-1.2,2.4,2.4) }); }
+ mm.fillStyle="#FFFFFF"; mm.beginPath(); mm.arc(S.px*sx,S.py*sy,3,0,6.29); mm.fill();
+ mm.strokeStyle="rgba(245,233,168,0.9)"; mm.lineWidth=1.2; mm.beginPath(); mm.arc(HEART.x*sx,HEART.y*sy,4.4,0,6.29); mm.stroke(); }
+
+/* ---------- panels ---------- */
+const SCREENS=["menu","settings","howto","panel","journal","quests","pause","ending","confirm"];
+function showScreen(id){ for(const s of SCREENS)$(s).classList.toggle("hidden",s!==id); }
+function closeScreens(){ for(const s of SCREENS)$(s).classList.add("hidden"); }
+function afterRepair(id){ if(id==="oxygen"&&S.obj===1)setObjective(2);
+ if(id==="workbench"&&S.obj===2)setObjective(3);
+ if(id==="power"&&S.obj===5)setObjective(6); saveGame(); updateHUD(); }
+function afterCraft(id){ if(id==="lamp"&&S.obj===3)setObjective(4); saveGame(); updateHUD(); }
+function openModule(modId){ if(!S||S.mode!=="play")return; S.mode="panel"; S.panelKind="module"; S.panelId=modId;
+ const m=MODULES.find(x=>x.id===modId); $("panel-title").textContent="STATION CONSOLE";
+ const done=S.modules[modId];
+ $("panel-list").innerHTML=`<div class="item"><div><div class="nm">${m.icon} ${m.name}</div>
+  <div class="ds">${m.ds}</div><div class="cost">${done?"":costText(m.cost)}</div></div>
+  ${done?'<span class="done">ONLINE &#10003;</span>':`<button class="btn" data-act="repair" data-id="${m.id}" ${canAfford(m.cost)?"":"disabled"}>Repair</button>`}</div>
+  <p class="small">Your stores: ${costText(S.res)}</p>`;
+ showScreen("panel"); }
+function openCraft(){ if(!S||S.mode!=="play")return; S.mode="panel"; S.panelKind="craft";
+ $("panel-title").textContent="WORKBENCH — FABRICATION";
+ $("panel-list").innerHTML=EQUIP.map(e=>{ const owned=S.equip[e.id];
+  const reqMissing=e.req&&!S.equip[e.req];
+  const reqName=e.req?EQUIP.find(x=>x.id===e.req).name:"";
+  return `<div class="item"><div><div class="nm">${e.name}</div><div class="ds">${e.ds}${reqMissing?' <b style="color:var(--lav)">Requires '+reqName+'</b>':""}</div>
+  <div class="cost">${owned?"":costText(e.cost)}</div></div>
+  ${owned?'<span class="done">EQUIPPED &#10003;</span>':`<button class="btn" data-act="craft" data-id="${e.id}" ${(!reqMissing&&canAfford(e.cost))?"":"disabled"}>Craft</button>`}</div>` }).join("")
+  +`<p class="small">Your stores: ${costText(S.res)}</p>`;
+ showScreen("panel"); }
+$("panel-list").addEventListener("click",e=>{ const b=e.target.closest("button[data-act]"); if(!b||b.disabled)return;
+ const id=b.dataset.id;
+ if(b.dataset.act==="repair"){ const m=MODULES.find(x=>x.id===id); if(!canAfford(m.cost))return;
+   payCost(m.cost); S.modules[id]=true; AU.repair(); beat(m.beat); afterRepair(id); S.mode="play"; openModule(id); }
+ if(b.dataset.act==="craft"){ const eq=EQUIP.find(x=>x.id===id); if(!canAfford(eq.cost))return;
+   payCost(eq.cost); S.equip[id]=true; AU.craft(); toast("Crafted: "+eq.name,2600); afterCraft(id); S.mode="play"; openCraft(); } });
+function closePanel(){ if(!S)return; closeScreens(); if(S.mode==="panel"||S.mode==="pause")S.mode="play"; }
+$("p-close").addEventListener("click",closePanel);
+function renderJournal(){ $("journal-count").textContent=S.logsFound.length+" of 10 logs recovered · Memory Shells "+S.shellsFound.length+"/12 · Data Cores "+S.cores+"/3";
+ $("journal-list").innerHTML=LOGS.map(l=>{ const f=S.logsFound.includes(l.id);
+  if(f)return `<div class="logentry"><div class="lt">${l.title}</div><div class="lb">${l.text}</div></div>`;
+  return `<div class="logentry locked"><div class="lt">Log — signal not recovered</div>
+   <div class="lb">${S.modules.terminal?"Faint signal traced to: <b>"+l.zone+"</b>":"Find the glowing pods in the deep."}</div></div>` }).join(""); }
+function toggleJournal(){ if(!S)return;
+ if(S.mode==="play"){ S.mode="panel"; renderJournal(); showScreen("journal"); }
+ else if(S.mode==="panel"&&!$("journal").classList.contains("hidden"))closePanel(); }
+$("j-close").addEventListener("click",closePanel);
+function renderQuests(){ $("quest-list").innerHTML=OBJECTIVES.map((o,i)=>{
+ if(i===9&&S.obj<9)return "";
+ const st=i<S.obj?'<span class="done">&#10003; Done</span>':i===S.obj?'<span style="color:var(--glow);font-weight:800">CURRENT</span>':'<span class="small">Locked</span>';
+ return `<div class="item" style="${i===S.obj?"border-color:var(--glow)":"opacity:"+(i<S.obj?0.65:0.85)}"><div class="nm" style="font-weight:${i===S.obj?800:600}">${o}</div>${st}</div>` }).join(""); }
+$("b-quests").addEventListener("click",()=>{ if(S&&S.mode==="play"){ S.mode="panel"; renderQuests(); showScreen("quests"); } });
+$("q-close").addEventListener("click",closePanel);
+$("b-journal").addEventListener("click",toggleJournal);
+
+/* ---------- flow ---------- */
+function refreshMenuInfo(){ const has=hasSave(); $("m-continue").disabled=!has;
+ if(has){ try{ const d=JSON.parse(localStorage.getItem(SAVEKEY));
+   $("menu-saveinfo").textContent="Save found — objective "+((d.obj||0)+1)+" of 10 · shells "+(d.shellsFound||[]).length+"/12 · logs "+(d.logsFound||[]).length+"/10 · time "+fmtTime(d.elapsed||0);
+ }catch(e){ $("menu-saveinfo").textContent="Save found."; } } else $("menu-saveinfo").textContent="No save yet — start a New Game."; }
+function startGame(fromSave){ AU.resume();
+ if(fromSave){ S=loadSave()||freshState(); } else { try{localStorage.removeItem(SAVEKEY)}catch(e){} S=freshState(); }
+ S.mode="play"; closeScreens(); $("hud").classList.remove("hidden");
+ $("touch").classList.toggle("hidden",!IS_TOUCH);
+ S.camX=W<=vw?(W-vw)/2:clamp(S.px-vw/2,0,W-vw); S.camY=H<=vh?(H-vh)/2:clamp(S.py-vh/2,0,H-vh);
+ zoneShown=""; updateHUD(); showZone(zoneAt(S.px,S.py).name); saveGame(); }
+function toMenu(){ if(S&&S.mode!=="menu")saveGame(); if(S)S.mode="menu";
+ closeScreens(); showScreen("menu"); $("hud").classList.add("hidden"); $("touch").classList.add("hidden"); refreshMenuInfo(); }
+function onPauseKey(){ if(!S)return;
+ if(S.mode==="play"){ S.mode="pause"; syncSoundLabels(); showScreen("pause"); }
+ else if(S.mode==="pause")closePanel();
+ else if(S.mode==="panel")closePanel(); }
+$("b-pause").addEventListener("click",onPauseKey);
+$("pa-resume").addEventListener("click",closePanel);
+$("pa-restart").addEventListener("click",()=>{ S.px=2400; S.py=1330; S.vx=0; S.vy=0; S.hp=100; S.o2=o2max(); closePanel(); toast("Back at Station Meridian.",2200); });
+$("pa-menu").addEventListener("click",toMenu);
+$("m-continue").addEventListener("click",()=>startGame(true));
+$("m-new").addEventListener("click",()=>{ if(hasSave())showScreen("confirm"); else startGame(false); });
+$("c-yes").addEventListener("click",()=>startGame(false));
+$("c-no").addEventListener("click",()=>showScreen("menu"));
+$("m-settings").addEventListener("click",()=>{ syncGfxSeg(); syncSoundLabels(); showScreen("settings"); });
+$("s-back").addEventListener("click",()=>showScreen("menu"));
+$("m-how").addEventListener("click",()=>showScreen("howto"));
+$("h-back").addEventListener("click",()=>showScreen("menu"));
+$("e-free").addEventListener("click",()=>{ closeScreens(); S.mode="play"; toast("Free dive — explore, gather, find every shell.",3200); });
+$("e-menu").addEventListener("click",toMenu);
+function syncSoundLabels(){ const txt=AU.muted?"&#128263; Sound: Off":"&#128266; Sound: On";
+ $("s-mute").innerHTML=txt; $("pa-sound").innerHTML=txt; $("b-sound").textContent=AU.muted?"🔇":"🔊"; }
+function toggleMute(){ AU.resume(); AU.setMute(!AU.muted); syncSoundLabels(); }
+$("s-mute").addEventListener("click",toggleMute);
+$("pa-sound").addEventListener("click",toggleMute);
+$("b-sound").addEventListener("click",toggleMute);
+function syncGfxSeg(){ document.querySelectorAll("#seg-gfx .btn").forEach(b=>b.classList.toggle("on",b.dataset.gfx===settings.gfx)); }
+$("seg-gfx").addEventListener("click",e=>{ const b=e.target.closest("button[data-gfx]"); if(!b)return;
+ settings.gfx=b.dataset.gfx; saveSettings(); resize(); syncGfxSeg(); });
+addEventListener("pointerdown",()=>AU.resume(),{passive:true});
+cv.addEventListener("contextmenu",e=>e.preventDefault());
+
+/* ---------- debug hooks for QA ---------- */
+window.WD={ version:VERSION,
+ get state(){ return S; },
+ startGame:(load)=>startGame(!!load),
+ give(r,n){ if(S&&S.res[r]!==undefined){ S.res[r]+=n; updateHUD(); } },
+ teleport(z){ const T={shallows:[260,560],kelp:[1500,1300],station:[2400,1330],trench:[1700,2100],lab:[3750,1920],abyss:[4350,2280],heart:[4300,2300]};
+   const p=T[z]; if(p&&S){ S.px=p[0]; S.py=p[1]; S.vx=0; S.vy=0; } },
+ setO2(v){ if(S)S.o2=v; }, setHP(v){ if(S)S.hp=v; },
+ completeObjective(){ if(S&&S.obj<9)setObjective(S.obj+1); },
+ repair(id){ if(S&&S.modules[id]!==undefined){ S.modules[id]=true; afterRepair(id); } },
+ craft(id){ if(S&&S.equip[id]!==undefined){ S.equip[id]=true; afterCraft(id); } },
+ finish(){ if(S)finishGame(); } };
+
+/* ---------- main loop ---------- */
+S=freshState(); S.mode="menu"; refreshMenuInfo(); syncSoundLabels(); syncGfxSeg();
+let lastT=performance.now();
+function menuTick(dt){ S.time+=dt;
+ for(const f of fishes){ f.cx+=f.dir*f.sp*dt; if(f.cx<160){f.cx=160;f.dir=1} if(f.cx>4640){f.cx=4640;f.dir=-1}
+   f.cy=f.baseY+Math.sin(S.time*0.4+f.baseY)*36; }
+ for(const j of jellies){ j.ph+=dt*1.6; j.y+=Math.sin(S.time*0.5+j.ph)*9*dt; }
+ for(const p of parts){ if(!p.on)continue; p.life-=dt; if(p.life<=0){p.on=false;continue} if(p.kind===0)p.vy-=26*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; }
+ if(rng()<0.3)spawnP(S.camX+rng()*vw,S.camY+vh*0.6+rng()*vh*0.4,0,-30-rng()*26,2.4,2.2,0);
+ S.camX=clamp(330+Math.sin(S.time*0.06)*230,0,Math.max(0,W-vw)); S.camY=clamp(210+Math.sin(S.time*0.045)*110,0,Math.max(0,H-vh)); }
+function loop(now){ requestAnimationFrame(loop);
+ let dt=(now-lastT)/1000; lastT=now; if(dt>0.05)dt=0.05; if(dt<0)dt=0;
+ if(S.mode==="play")update(dt); else if(S.mode==="menu")menuTick(dt);
+ render(); }
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
