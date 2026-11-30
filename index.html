@@ -490,7 +490,7 @@ function stickPos(e){ const r=stickEl.getBoundingClientRect(),cx=r.left+r.width/
  let dx=e.clientX-cx, dy=e.clientY-cy; const m=Math.hypot(dx,dy),max=42;
  if(m>max){dx*=max/m;dy*=max/m} knobEl.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
  stick.dx=dx/max; stick.dy=dy/max; }
-stickEl.addEventListener("pointerdown",e=>{ AU.resume(); stick.active=true; stick.id=e.pointerId; stickEl.setPointerCapture(e.pointerId); stickPos(e); e.preventDefault(); });
+stickEl.addEventListener("pointerdown",e=>{ AU.resume(); stick.active=true; stick.id=e.pointerId; try{stickEl.setPointerCapture(e.pointerId)}catch(err){} stickPos(e); e.preventDefault(); });
 stickEl.addEventListener("pointermove",e=>{ if(stick.active&&e.pointerId===stick.id)stickPos(e) });
 const stickEnd=e=>{ if(e.pointerId===stick.id){stick.active=false;stick.dx=0;stick.dy=0;knobEl.style.transform="translate(-50%,-50%)"} };
 stickEl.addEventListener("pointerup",stickEnd); stickEl.addEventListener("pointercancel",stickEnd);
@@ -499,7 +499,12 @@ $("t-use").addEventListener("pointerdown",e=>{ e.preventDefault(); AU.resume(); 
 $("t-dash").addEventListener("pointerdown",e=>{ e.preventDefault(); AU.resume(); touchDash=true; });
 $("t-dash").addEventListener("pointerup",()=>touchDash=false);
 $("t-dash").addEventListener("pointercancel",()=>touchDash=false);
-const IS_TOUCH=("ontouchstart" in window)||navigator.maxTouchPoints>0;
+const coarseMQ=matchMedia("(pointer: coarse)");
+let touchUsed=false;
+function touchUIWanted(){ return coarseMQ.matches||touchUsed; }
+function applyTouchUI(){ if(S&&S.mode!=="menu")$("touch").classList.toggle("hidden",!touchUIWanted()); }
+addEventListener("pointerdown",e=>{ if(e.pointerType==="touch"&&!touchUsed){ touchUsed=true; applyTouchUI(); } },{passive:true});
+if(coarseMQ.addEventListener)coarseMQ.addEventListener("change",applyTouchUI);
 
 /* ---------- UI helpers ---------- */
 let toastT=null,beatT=null;
@@ -1003,7 +1008,7 @@ function refreshMenuInfo(){ const has=hasSave(); $("m-continue").disabled=!has;
 function startGame(fromSave){ AU.resume();
  if(fromSave){ S=loadSave()||freshState(); } else { try{localStorage.removeItem(SAVEKEY)}catch(e){} S=freshState(); }
  S.mode="play"; closeScreens(); $("hud").classList.remove("hidden");
- $("touch").classList.toggle("hidden",!IS_TOUCH);
+ $("touch").classList.toggle("hidden",!touchUIWanted());
  S.camX=W<=vw?(W-vw)/2:clamp(S.px-vw/2,0,W-vw); S.camY=H<=vh?(H-vh)/2:clamp(S.py-vh/2,0,H-vh);
  zoneShown=""; updateHUD(); showZone(zoneAt(S.px,S.py).name); saveGame(); }
 function toMenu(){ if(S&&S.mode!=="menu")saveGame(); if(S)S.mode="menu";

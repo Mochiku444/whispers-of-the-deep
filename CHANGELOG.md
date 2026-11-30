@@ -1,5 +1,12 @@
 # Changelog — Whispers of the Deep
 
+## [1.0.1] — 2026-11-30
+Control-system audit fixes (control layer only — no gameplay mechanics or design changes).
+
+- Touch controls now adapt to the input actually in use: the virtual joystick and touch buttons appear when the primary pointer is coarse (`(pointer: coarse)`) or after the user's first real touch, instead of appearing on every touch-capable device. On touchscreen laptops the joystick stays hidden while using keyboard + mouse and appears the moment the screen is touched.
+- Guarded the joystick's `setPointerCapture` call so an inactive-pointer edge case can no longer throw a console error.
+- Verified by a 36-check control audit (desktop / touch phone / simulated hybrid / resize & orientation at five sizes) plus a gameplay regression pass — all passing, zero console errors.
+
 ## [1.0.0] — 2026-11-30
 Initial release (training project).
 
