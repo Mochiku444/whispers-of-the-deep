@@ -1,5 +1,16 @@
 # Changelog — Whispers of the Deep
 
+## [1.1.0] — 2026-11-30
+Dynamic floating joystick (touch controls only — gameplay mechanics, movement speed, and progression unchanged).
+
+- The fixed bottom-left joystick is replaced by a dynamic floating joystick: touching anywhere on the left half of the screen spawns the joystick centered exactly at the touch point, and that point becomes the drag origin.
+- Drag direction and magnitude drive movement exactly as before (same 42 px handle radius, same dead zone and speed curve — the input consumer is untouched); the handle is clamped to the maximum radius.
+- Releasing the finger hides the joystick and zeroes its input; the next touch creates a fresh joystick at the new position.
+- The active pointer ID is tracked, so other fingers cannot steer or steal the stick; the right half stays free for the USE/DASH action buttons (full multitouch).
+- Changing orientation or resizing mid-drag resets the stick, so movement can never get stuck.
+- Same visual style (118 px base, 52 px knob, seafoam glass); desktop keyboard + mouse controls are unchanged.
+- QA: 29 touch/desktop checks passed (spawn positions, diagonal movement, radius clamp, multitouch non-interference, USE-button multitouch, release/re-touch, right-half rejection, rotation mid-drag, desktop regression), zero console errors.
+
 ## [1.0.1] — 2026-11-30
 Control-system audit fixes (control layer only — no gameplay mechanics or design changes).
 
